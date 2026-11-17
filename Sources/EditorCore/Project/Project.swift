@@ -244,7 +244,8 @@ public struct CropRect: Codable, Equatable, Sendable {
 }
 
 public enum BackgroundKind: String, Codable, CaseIterable, Sendable {
-    case wallpaper, gradient, solid, image
+    /// `none`: no frame at all. The recording fills the picture, with black bars where its shape doesn't match.
+    case wallpaper, gradient, solid, image, none
 }
 
 /// The frame around the video: background, padding, rounded corners and drop shadow.
@@ -265,6 +266,10 @@ public struct FrameStyle: Codable, Equatable, Sendable {
     public var shadowBlur: Double = Settings.defaultShadowBlur
     public var shadowOffset: Double = Settings.defaultShadowOffset
     public init() {}
+
+    /// False for "None": no padding, corners or shadow, and black around the recording.
+    /// The frame values are kept, so picking a background again brings them back.
+    public var drawsFrame: Bool { kind != .none }
 
     enum CodingKeys: String, CodingKey {
         case kind, background, gradientStart, gradientEnd, gradientAngle, wallpaper, imagePath

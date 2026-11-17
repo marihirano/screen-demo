@@ -36,14 +36,17 @@ struct InspectorView: View {
     private var general: some View {
         PanelScaffold {
             PanelSection("Background") { backgroundControls }
-            PanelSection("Frame") {
-                slider("Padding", value: \.padding, range: Settings.paddingRange, unit: "%")
-                slider("Corners", value: \.cornerRadius, range: Settings.cornerRadiusRange, unit: " px")
-            }
-            PanelSection("Shadow") {
-                slider("Opacity", value: \.shadowOpacity, range: Settings.shadowOpacityRange, unit: "", scale: 100, suffix: "%")
-                slider("Blur", value: \.shadowBlur, range: Settings.shadowBlurRange, unit: " px")
-                slider("Distance", value: \.shadowOffset, range: Settings.shadowOffsetRange, unit: " px")
+            // With no background there's no frame, so its padding, corners and shadow don't apply.
+            if style.drawsFrame {
+                PanelSection("Frame") {
+                    slider("Padding", value: \.padding, range: Settings.paddingRange, unit: "%")
+                    slider("Corners", value: \.cornerRadius, range: Settings.cornerRadiusRange, unit: " px")
+                }
+                PanelSection("Shadow") {
+                    slider("Opacity", value: \.shadowOpacity, range: Settings.shadowOpacityRange, unit: "", scale: 100, suffix: "%")
+                    slider("Blur", value: \.shadowBlur, range: Settings.shadowBlurRange, unit: " px")
+                    slider("Distance", value: \.shadowOffset, range: Settings.shadowOffsetRange, unit: " px")
+                }
             }
             Button("Reset style") { model.updateStyle { $0 = FrameStyle() } }
                 .buttonStyle(QuietButtonStyle(fullWidth: true))
@@ -53,7 +56,7 @@ struct InspectorView: View {
     // MARK: Background
 
     @ViewBuilder private var backgroundControls: some View {
-        ChoiceButtons(choices: [BackgroundKind.gradient, .wallpaper, .solid, .image],
+        ChoiceButtons(choices: [BackgroundKind.gradient, .wallpaper, .solid, .image, .none],
                       isSelected: { style.kind == $0 },
                       label: { k in
                           switch k {
@@ -61,6 +64,7 @@ struct InspectorView: View {
                           case .gradient: "Gradient"
                           case .solid: "Color"
                           case .image: "Image"
+                          case .none: "None"
                           }
                       }) { k in model.updateStyle { $0.kind = k } }
 
@@ -102,6 +106,8 @@ struct InspectorView: View {
                 Text(URL(fileURLWithPath: path).lastPathComponent)
                     .font(Theme.fontCaption).foregroundStyle(Theme.secondaryText).lineLimit(1).truncationMode(.middle)
             }
+        case .none:
+            PanelNote("The recording fills the video. If its shape doesn't match, black bars fill the rest.")
         }
     }
 

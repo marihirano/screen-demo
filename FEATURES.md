@@ -67,7 +67,7 @@ Built after light mode and before phase 2.
 
 ### Added after the triage (not on the triage page)
 
-- **No background (2026-11-17, Mari):** a "None" background choice. The recording fills the whole picture, with no padding, rounded corners or shadow. Zoom, crop and the cursor work as usual. Not built yet (about half a day). To decide: when the recording's shape doesn't match the video shape (a wide recording in 9:16), whether the recording is cropped to fill or gets black bars. A see-through background in the exported file was considered and is not part of this.
+- **No background (2026-11-17, Mari; built the same day):** a "None" background choice. The recording fills the whole picture, with no padding, rounded corners or shadow. Zoom, crop and the cursor work as usual. When the recording's shape doesn't match the video shape (a wide recording in 9:16), black bars fill the rest (Mari's choice). A see-through background in the exported file was considered and is not part of this.
 
 **Built in from day one:** the project file has an empty slot for cursor data. The MVP never shows or uses it. Phase 2 fills it for recordings made in the app, and the cursor controls appear only then. Imported videos never get them.
 

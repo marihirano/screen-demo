@@ -366,6 +366,32 @@ do {
     func magenta(_ c: (Double, Double, Double)) -> Bool { abs(c.0 - 255) + c.1 + abs(c.2 - 255) < 90 }
     check(magenta(tallGot[3]), "9:16 zoom near the top edge shows the background above the band \(tallGot[3])")
     check(magenta(tallGot[4]), "9:16 zoom near the right edge shows the padding \(tallGot[4])")
+    // "None" background: no padding, corners or shadow; black bars where the shapes don't match.
+    var bare = Project(source: info.sourceVideo)
+    bare.style.kind = .none
+    bare.style.padding = 12; bare.style.cornerRadius = 60; bare.style.shadowOpacity = 0.8
+    let bu = FrameLayout.uniforms(project: bare, sourceSize: CGSize(width: 1440, height: 900), outputTime: 0)
+    check(bu.shape == SIMD4(0, 0, 0, 0) && bu.background == SIMD4(0, 0, 0, 1),
+          "no background: no corners or shadow, black around the recording")
+    let br = FrameLayout.contentRect(project: bare, mode: .normal)
+    check(abs(br.height - 1) < 1e-6 && abs(br.width - (1440.0 / 900) / (16.0 / 9)) < 1e-6,
+          "no background: a 16:10 recording fills the 16:9 height, no padding (\(br))")
+    let bareBack = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(bare))
+    check(bareBack.style.kind == .none && bareBack.style.padding == 12, "no background survives save and reopen, frame values kept")
+    var bareTall = bare
+    bareTall.output.setShape(.vertical)
+    let out8 = tmp.appendingPathComponent("bare-tall.mp4")
+    try await Exporter().export(project: bareTall, sourceURL: source, to: out8) { _ in }
+    let btr = FrameLayout.contentRect(project: bareTall, mode: .normal)
+    check(abs(btr.width - 1) < 1e-6, "no background 9:16: the recording spans the full width")
+    let bandY = Int(btr.midY * 1920), topBar = Int(btr.minY * 1920 / 2)
+    let bareGot = try await rgb(out8, 1, [(540, topBar), (540, 1920 - topBar), (540, bandY), (5, bandY)])
+    func black(_ c: (Double, Double, Double)) -> Bool { c.0 + c.1 + c.2 < 40 }
+    check(black(bareGot[0]) && black(bareGot[1]), "no background 9:16: black bars above and below \(bareGot[0]) \(bareGot[1])")
+    let bareWant = try await rgb(out, 1, [(Int((r0.minX + 0.5 * r0.width) * 1920), Int((r0.minY + 0.5 * r0.height) * 1080)),
+                                          (Int((r0.minX + 5.0 / 1080 * r0.width) * 1920), Int((r0.minY + 0.5 * r0.height) * 1080))])
+    let bd = zip(bareGot[2...], bareWant).map { abs($0.0 - $1.0) + abs($0.1 - $1.1) + abs($0.2 - $1.2) }
+    check(bd.allSatisfy { $0 < 40 }, "no background 9:16: the band shows the recording edge to edge (colour differences: \(bd.map { Int($0) }))")
     // Example frames of a zoom with the default look, for eyeballing (only with VET_CHECK_FRAME_DIR).
     if let dir = ProcessInfo.processInfo.environment["VET_CHECK_FRAME_DIR"] {
         var look = Project(source: info.sourceVideo)

@@ -11,7 +11,7 @@ public struct FrameUniforms: Equatable {
     public var background: SIMD4<Float>    // plain colour
     public var gradientA: SIMD4<Float>
     public var gradientB: SIMD4<Float>
-    public var bgParams: SIMD4<Float>      // kind (0 wallpaper, 1 gradient, 2 solid, 3 image), gradient angle in radians
+    public var bgParams: SIMD4<Float>      // kind (0 wallpaper, 1 gradient, 2 solid (also None's black), 3 image), gradient angle in radians
     public var wallpaper0: SIMD4<Float>
     public var wallpaper1: SIMD4<Float>
     public var wallpaper2: SIMD4<Float>
@@ -49,7 +49,7 @@ public enum FrameLayout {
         let canvas = CGSize(width: project.output.width, height: project.output.height)
         let style = project.style
         let framed = frameStep(contentAspect: cropped.width / max(cropped.height, 1), canvas: canvas,
-                               paddingPercent: style.padding)
+                               paddingPercent: style.drawsFrame ? style.padding : 0)
         // Zoom: a camera over the whole finished picture (video, frame, shadow and background together),
         // so a zoom grows the framed video past the edges instead of zooming inside its rectangle.
         var camera = CGRect(x: 0, y: 0, width: 1, height: 1)
@@ -71,17 +71,20 @@ public enum FrameLayout {
         case .gradient: kind = 1
         case .solid: kind = 2
         case .image: kind = 3
+        case .none: kind = 2   // plain colour: the black bars
         }
+        let frame = style.drawsFrame
         return FrameUniforms(
-            background: v(style.background),
+            background: frame ? v(style.background) : SIMD4(0, 0, 0, 1),
             gradientA: v(style.gradientStart), gradientB: v(style.gradientEnd),
             bgParams: SIMD4(kind, Float(style.gradientAngle * .pi / 180), 0, 0),
             wallpaper0: v(wp[0]), wallpaper1: v(wp[1]), wallpaper2: v(wp[2]), wallpaper3: v(wp[3]),
             contentRect: SIMD4(Float(content.minX), Float(content.minY), Float(content.width), Float(content.height)),
             sourceRect: SIMD4(Float(visible.minX / full.width), Float(visible.minY / full.height),
                               Float(visible.width / full.width), Float(visible.height / full.height)),
-            shape: SIMD4(Float(style.cornerRadius) * k * zoomed, Float(style.shadowOpacity),
-                         Float(style.shadowBlur) * k * zoomed, Float(style.shadowOffset) * k * zoomed),
+            shape: frame ? SIMD4(Float(style.cornerRadius) * k * zoomed, Float(style.shadowOpacity),
+                                 Float(style.shadowBlur) * k * zoomed, Float(style.shadowOffset) * k * zoomed)
+                         : SIMD4(0, 0, 0, 0),
             canvas: SIMD4(Float(canvas.width), Float(canvas.height), 0, 0),
             camera: SIMD4(Float(camera.minX), Float(camera.minY), Float(camera.width), Float(camera.height))
         )
@@ -93,7 +96,7 @@ public enum FrameLayout {
         let cropped = mode == .wholeFrame ? full : cropStep(project.crop, full: full, sourceSize: project.sourceSize)
         return frameStep(contentAspect: cropped.width / max(cropped.height, 1),
                          canvas: CGSize(width: project.output.width, height: project.output.height),
-                         paddingPercent: project.style.padding)
+                         paddingPercent: project.style.drawsFrame ? project.style.padding : 0)
     }
 
     /// Crop: the part of the source to keep, in pixels of the decoded frame. The crop is stored in

@@ -389,7 +389,8 @@ struct ChoiceButton: View {
                 .fixedSize()   // the word never shrinks; in a tight row the padding gives way instead
                 .padding(.horizontal, Theme.s3)
                 .padding(.vertical, Theme.s2)
-                .frame(maxWidth: .infinity)
+                // minWidth 0: the button can be narrower than word + padding, so the padding gives way.
+                .frame(minWidth: 0, maxWidth: .infinity)
                 .foregroundStyle(Color.primary)
                 .background(RoundedRectangle(cornerRadius: Theme.radius)
                     .fill(selected ? Theme.controlFill : (hovering ? Theme.controlFill.opacity(0.6) : Color.clear)))
