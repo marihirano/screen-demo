@@ -121,6 +121,8 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-11-17** — **"No background" added to FEATURES.md (Mari):** a "None" background choice where the recording fills the whole picture (no padding, corners or shadow). Not built yet; open question on mismatched shapes (crop to fill or black bars). Not the see-through export. *Why:* Mari's request.
+
 - **2026-11-16** — **Size boxes: a ring in the Mac's own accent colour (blue by default, not the app teal) and lighter fill while editing; Tab / Shift-Tab swap between width and height (Mari).** Tab applies the box you leave without taking focus away from the other. *Why:* Mari's request.
 
 - **2026-11-16** — **Window corners now match other Mac apps (Mari's comparison with Claude and Figma).** Cause: SwiftPM stamps the program as built with the macOS 14 SDK, so macOS drew old-style windows (12 pt corners). `scripts/build-app.sh` now relabels it with the real SDK (`vtool`), and the window reads 26 pt like the others. Side effects to watch: traffic lights sit a little lower and the system's colour wells look like pills. Debug snapshot's `.txt` now logs `radius=`. *Why:* Mari's request.
@@ -211,6 +213,8 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-11-17** — Explained a "no background" option; added it to FEATURES.md (not built). Committed; not pushed.
+
 - **2026-11-16** — Visual edits session (2): area-only recording flow with the drag hint and the Record Video card; checks pass, app rebuilt, picker drawn in a snapshot (`VET_SNAPSHOT_RECORD=hint|area`). Not tried with a real drag. Committed; not pushed.
 - **2026-11-16** — Visual edits session: added the delete-video bin in the top bar (snapshots light/dark checked, checks pass, app rebuilt). Colour-picker X not built (system window). Committed; not pushed.
 
@@ -286,6 +290,8 @@ Newest first. One or two lines per session.
 - **2026-11-10** — Project start. Registered in Project Drive. Researched Screen Studio's features (version 4.1) and built the triage page. Explained features Mari asked about (crop, loupe zoom, inset, hardware encoding). Mari sorted all 78. Estimated effort, then split Now into MVP and phase 2. Explained Swift and native vs web. Wrote FEATURES.md, PLAN.md and this file.
 
 ## Open questions
+
+- **No background, mismatched shapes (2026-11-17):** when the recording's shape doesn't match the video shape, crop the recording to fill, or show black bars? To decide before building.
 
 - **Colour picker close button (2026-11-16):** the picker is macOS's own window, so the "…" menu can't be swapped for an X. Option: build our own small picker popover with an X. Waiting for Mari.
 - **QA findings: phase 2 is done (2026-11-16), so this is next (Mari, 2026-11-14).** The edge-case QA report (`QA-REPORT.md` + `qa-screenshots/`) lives only on branch `refs/heads/claude/qa-edge-cases-7a3ac3` (`git show refs/heads/claude/qa-edge-cases-7a3ac3:QA-REPORT.md`). After P3, run the QA again on the finished app and fix everything then. Still open from it: how long videos handle small zooms (B1): Claude recommends a timeline zoom control plus a minimum on-screen width for zoom blocks.

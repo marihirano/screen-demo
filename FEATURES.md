@@ -1,6 +1,6 @@
 # Features: decisions and build effort
 
-Mari sorted all 78 Screen Studio features (version 4.1, November 2026) on the [Feature triage](https://claude.ai/artifact/ALXf7BAygL8xHEsJv6Gyy7) page (source: `feature-triage.html`). The page is the source of truth. This file is a copy of it, last synced on 2026-11-10; auto-zoom (now Never) and video shape (now Now) were changed on 2026-11-13 and copied here by hand.
+Mari sorted all 78 Screen Studio features (version 4.1, November 2026) on the [Feature triage](https://claude.ai/artifact/ALXf7BAygL8xHEsJv6Gyy7) page (source: `feature-triage.html`). The page is the source of truth. This file is a copy of it, last synced on 2026-11-10; auto-zoom (now Never) and video shape (now Now) were changed on 2026-11-13 and copied here by hand. Features Mari added later, which aren't among the 78, are listed under "Added after the triage" and aren't in the counts below.
 
 | Now | Future | Maybe | Never |
 |---|---|---|---|
@@ -64,6 +64,10 @@ The app records the screen itself, so it knows exactly where the cursor was and 
 
 Built after light mode and before phase 2.
 - Export 16:9, 1:1 and 9:16 from one recording
+
+### Added after the triage (not on the triage page)
+
+- **No background (2026-11-17, Mari):** a "None" background choice. The recording fills the whole picture, with no padding, rounded corners or shadow. Zoom, crop and the cursor work as usual. Not built yet (about half a day). To decide: when the recording's shape doesn't match the video shape (a wide recording in 9:16), whether the recording is cropped to fill or gets black bars. A see-through background in the exported file was considered and is not part of this.
 
 **Built in from day one:** the project file has an empty slot for cursor data. The MVP never shows or uses it. Phase 2 fills it for recordings made in the app, and the cursor controls appear only then. Imported videos never get them.
 
