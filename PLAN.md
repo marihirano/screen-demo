@@ -13,7 +13,7 @@ The feature decisions are in [FEATURES.md](FEATURES.md). This file is the order 
 - **One renderer for preview and export,** so what you see while editing is exactly what you get.
 - **The output size is a setting from day one,** so other aspect ratios (Maybe) stay cheap to add later.
 - **Project file:** a folder package holding `project.json` (the edits: cuts, speed, zooms, style, export settings) and a reference to the source video. It has an empty `cursor` slot for phase 2.
-- **No sound in v1.** Imported videos play and export silently. The timeline model has room for audio tracks later.
+- **No sound in v1.** Imported videos play and export silently. The timeline model has room for audio tracks later. Sound arrives in phase 3 (C1).
 
 ## MVP: edit imported recordings
 
@@ -87,6 +87,45 @@ Before starting: install Xcode (free, from the App Store).
 
 Auto-zoom is dropped (Never, 2026-11-13). Cursor data is still recorded, because the cursor features need it.
 
+## Phase 3: camera and voice (planned 2026-12-09)
+
+Loom-style recording: your face in a bubble and your voice over the screen. Mari moved three features to Now on 2026-12-09: record the webcam, record the microphone and Mac system sound, and the webcam bubble. Layouts, layout transitions, volume per track and smart framing stay Future.
+
+**How it fits the app:** the camera is recorded as its own video file next to the screen recording, not burned into it. The bubble is drawn by the same renderer as the frame and cursor, so it can still be moved, resized or hidden after recording, and it follows cuts and speed for free. Sound is recorded as tracks in the screen recording's file.
+
+- **C1. Sound** (the biggest piece; the app has no sound anywhere yet)
+  - Record the microphone and, optionally, Mac system sound, in sync with the screen, with pauses cut out of both
+  - Imported videos that already have sound now play and export with it too
+  - Sound in the preview, also while skimming the timeline (muted while skimming, Claude's call)
+  - Sound follows edits: cut clips cut the sound; sped-up clips keep the voice's pitch (no chipmunk); a short fade at each cut so there's no click
+  - MP4 export with sound (AAC). GIFs stay silent
+  - A sound wave drawn inside the clip bars, so you can see where you talk and cut the silences
+  - A mute switch per track (microphone / system sound) in the clip or style panel; full per-track volume stays Future
+
+  **Try it:** record a minute talking over your screen, cut out a pause, speed up a part, and export. The voice should stay in sync and sound natural.
+
+- **C2. Camera recording**
+  - Camera and microphone choices on the recording card (next to Record Video): which camera, which microphone, each with an off option; remembered between takes
+  - macOS's camera and microphone permission prompts, with the same kind of help window as screen recording
+  - A live camera bubble on screen while you record (draggable), so you can see yourself. It's left out of the screen recording, because the editor draws the real one
+  - The camera recorded as a second file in the project, on the same clock as the screen (pause included)
+
+  **Try it:** record with the camera on, pause once, stop. The project should open with the camera file beside the recording.
+
+- **C3. Camera bubble in the editor**
+  - A **Camera** tab in the Style panel (next to General / Cursor; only for recordings with a camera): shape (circle / rounded square), size, corner position, border, shadow, mirror, show / hide
+  - Drag the bubble on the preview to move it; it snaps to the corners
+  - The bubble stays put while the screen zooms (it sits above the zoom camera), and it works in 16:9, 1:1 and 9:16
+  - Preview and export draw it with the same renderer, so they match
+
+  **Try it:** open a camera recording, try each shape and corner, add a zoom and a cut, switch to 9:16, export.
+
+- **C4. Tuning:** rounds on real recordings until sound and camera feel right (sync, default bubble size and place, camera quality in low light).
+
+**Risks:** keeping sound and two videos in sync across pauses, cuts and speed changes; speed changes on sound (pitch, clicks at cuts); the camera's own picture size and frame rate differ from the screen's; macOS 14 can't record the microphone through screen capture, so the microphone is recorded separately and lined up by time.
+
+**Open questions for Mari** (Claude's defaults in brackets): system sound on or off by default [off, to avoid notification pings]; bubble default [circle, bottom-left, about 20% of the picture's shorter side]; mirror the camera [on, like a mirror]; a mockup of the recording card with the camera and microphone choices, before C2.
+
 ## Next step
 
-The MVP, light mode and video shape are done. **P1 Capture is signed off (2026-11-14)** after Mari's real recordings and two feedback rounds. **P2 Cursor is signed off (2026-11-14).** **P3 Tuning is signed off (2026-11-16), so phase 2 is done.** Next: re-run the edge-case QA on the finished app (report on branch `claude/qa-edge-cases-7a3ac3`) and fix everything it finds.
+The MVP, light mode and video shape are done. **P1 Capture is signed off (2026-11-14)** after Mari's real recordings and two feedback rounds. **P2 Cursor is signed off (2026-11-14).** **P3 Tuning is signed off (2026-11-16), so phase 2 is done.** Next: re-run the edge-case QA on the finished app (report on branch `claude/qa-edge-cases-7a3ac3`) and fix everything it finds. Then phase 3, camera and voice (C1–C4 above), starting with C1 Sound.

@@ -4,9 +4,9 @@ Mari sorted all 78 Screen Studio features (version 4.1, November 2026) on the [F
 
 | Now | Future | Maybe | Never |
 |---|---|---|---|
-| 27 | 19 | 6 | 26 |
+| 30 | 16 | 6 | 26 |
 
-**What v1 is:** a native Mac app, written in Swift. It edits screen recordings and makes them look polished with zooms, a styled frame and (in phase 2) a smooth styled cursor. It exports MP4 and GIF quickly. There's no sound or camera in v1. Claude builds it, and Mari reviews how it looks and feels.
+**What v1 is:** a native Mac app, written in Swift. It edits screen recordings and makes them look polished with zooms, a styled frame and (in phase 2) a smooth styled cursor. It exports MP4 and GIF quickly. There's no sound or camera in v1; camera and voice come in phase 3 (moved to Now on 2026-12-09). Claude builds it, and Mari reviews how it looks and feels.
 
 ---
 
@@ -65,6 +65,13 @@ The app records the screen itself, so it knows exactly where the cursor was and 
 Built after light mode and before phase 2.
 - Export 16:9, 1:1 and 9:16 from one recording
 
+### Phase 3: camera and voice (3, moved up from Future on 2026-12-09)
+
+Loom-style: your face in a bubble and your voice over the screen. Milestones C1–C4 in PLAN.md.
+- Record the webcam at the same time
+- Record the microphone and Mac system sound
+- Webcam bubble over the screen recording
+
 ### Added after the triage (not on the triage page)
 
 - **No background (2026-11-17, Mari; built the same day):** a "None" background choice. The recording fills the whole picture, with no padding, rounded corners or shadow. Zoom, crop and the cursor work as usual. When the recording's shape doesn't match the video shape (a wide recording in 9:16), black bars fill the rest (Mari's choice). A see-through background in the exported file was considered and is not part of this.
@@ -73,12 +80,11 @@ Built after light mode and before phase 2.
 
 ## Future (19)
 
-- Recording: webcam, microphone and system sound
 - Editing: speed up typing automatically, edit by transcript, remove filler words
 - Zoom: smart framing around the webcam, loupe zoom
 - Cursor: show keyboard shortcuts on screen
 - Style: inset controls
-- Camera: webcam bubble, layouts, animated layout transitions
+- Camera: layouts, animated layout transitions
 - Audio: volume for each track
 - Privacy: blur sensitive information, spotlight
 - Sharing: shareable links, private links
@@ -136,7 +142,7 @@ The MVP is about 55–60% of the total work, because the renderer, timeline and 
 ### Things to know about these picks
 
 - **Imported videos won't get cursor effects.** They have no cursor data. That's why the MVP has none of these features, and why phase 2 records in the app.
-- **No sound in v1.** Recording audio is Future. That keeps v1 much simpler, with no audio and video sync and no audio while speeding up. The timeline should still be built with room for audio tracks, so adding them later doesn't mean a rewrite.
+- **No sound in v1.** Recording audio moved to Now on 2026-12-09 (phase 3). That keeps v1 much simpler, with no audio and video sync and no audio while speeding up. The timeline should still be built with room for audio tracks, so adding them later doesn't mean a rewrite.
 - **Edit by transcript and remove filler words are Future, but transcription is Never.** Both features need a transcript of the audio, though not on-screen captions. If they move to Now, transcription comes with them, without caption styling.
 - **Autosave is Maybe, but consider it for Now.** Writing the recording in small pieces as it goes costs little when building capture in phase 2, and it means a crash doesn't lose the take.
 - **Multiple aspect ratios is Now (2026-11-13).** The renderer takes the output size as a setting, so adding 9:16 and 1:1 is mostly layout and preview work.

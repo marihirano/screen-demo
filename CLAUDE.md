@@ -121,6 +121,7 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-09** — **Camera and voice move to Now as phase 3 (Mari):** record the webcam (`rec-webcam`), record the microphone and system sound (`rec-audio`) and the webcam bubble (`cam-bubble`), set to Now on the triage page. Milestones C1 Sound, C2 Camera recording, C3 Bubble in the editor, C4 Tuning in PLAN.md. Claude's calls: the camera is its own file and the bubble is drawn by the renderer (editable after recording); the bubble stays put during zooms; Loom's share links stay out. Layouts, transitions, per-track volume stay Future. *Why:* Mari wants Loom-style recording.
 - **2026-11-17** — **"No background" built, with black bars (Mari).** Background › **None** (`BackgroundKind.none`, `FrameStyle.drawsFrame`): padding, corners and shadow are ignored (their values are kept for when another background is picked), black fills any leftover space, and the Style panel hides Frame and Shadow and shows a one-line note. Claude's calls: None is the last of the five choices; choice buttons now let their padding shrink so five fit the panel. *Why:* Mari picked black bars over cropping to fill.
 - **2026-11-17** — **"No background" added to FEATURES.md (Mari):** a "None" background choice where the recording fills the whole picture (no padding, corners or shadow). Not built yet; open question on mismatched shapes (crop to fill or black bars). Not the see-through export. *Why:* Mari's request.
 
@@ -214,6 +215,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-09** — Estimated and planned camera and voice (phase 3, C1–C4); moved three features to Now on the triage page; PLAN.md, FEATURES.md updated. Nothing built. Committed; not pushed.
 - **2026-11-17** — Built the "None" background (black bars). New checks (layout, save/reopen, 9:16 export pixels) and all checks pass; app rebuilt; Style panel snapshot checked. Not tried by Mari yet. Committed; not pushed.
 - **2026-11-17** — Explained a "no background" option; added it to FEATURES.md (not built). Committed; not pushed.
 
@@ -293,6 +295,7 @@ Newest first. One or two lines per session.
 
 ## Open questions
 
+- **Phase 3 defaults (2026-12-09):** system sound on/off by default [off]; bubble default [circle, bottom-left, ~20%]; mirror camera [on]; Mari's mockup of the recording card with camera/mic choices before C2. Order: QA re-run first, then C1 (Claude's assumption).
 
 - **Colour picker close button (2026-11-16):** the picker is macOS's own window, so the "…" menu can't be swapped for an X. Option: build our own small picker popover with an X. Waiting for Mari.
 - **QA findings: phase 2 is done (2026-11-16), so this is next (Mari, 2026-11-14).** The edge-case QA report (`QA-REPORT.md` + `qa-screenshots/`) lives only on branch `refs/heads/claude/qa-edge-cases-7a3ac3` (`git show refs/heads/claude/qa-edge-cases-7a3ac3:QA-REPORT.md`). After P3, run the QA again on the finished app and fix everything then. Still open from it: how long videos handle small zooms (B1): Claude recommends a timeline zoom control plus a minimum on-screen width for zoom blocks.
