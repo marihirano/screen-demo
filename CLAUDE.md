@@ -221,6 +221,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-14** — Main session: QA pass 3 (session qa-pass-3) merged into main (Mari approved); C1 Sound was already merged and pushed from its own session. Main not pushed since the QA merge.
 - **2026-12-14** — Built C1 Sound on branch `claude/c1-sound-3e55f5`: sound model, mic + Mac sound recording with pauses, preview sound over cuts and speed, AAC export, wave in clip bars, mute switches, area-card switches. 23 new sound checks; all checks pass; app rebuilt; snapshots checked. Not tried with a real recording. Mari asked to merge: fast-forwarded into `main` and rebuilt `build/Video Editor.app` there. Not pushed.
 
 - **2026-12-14** — Main session: found pass 2 of the QA (2026-11-16) already covered the finished app; started session `qa-pass-3` (Sonnet, own worktree) for the None background and a recheck. Recorded the one-session-per-task setup and model table. Committed; not pushed.
@@ -309,7 +310,7 @@ Newest first. One or two lines per session.
 - **Phase 3 defaults (2026-12-09):** system sound on/off by default [off]; bubble default [circle, bottom-left, ~20%]; mirror camera [on]; Mari's mockup of the recording card with camera/mic choices before C2. Order: QA re-run first, then C1 (Claude's assumption).
 
 - **Colour picker close button (2026-11-16):** the picker is macOS's own window, so the "…" menu can't be swapped for an X. Option: build our own small picker popover with an X. Waiting for Mari.
-- **QA findings: phase 2 is done (2026-11-16), so this is next (Mari, 2026-11-14).** The edge-case QA report (`QA-REPORT.md` + `qa-screenshots/`) lives only on branch `refs/heads/claude/qa-edge-cases-7a3ac3` (`git show refs/heads/claude/qa-edge-cases-7a3ac3:QA-REPORT.md`). After P3, run the QA again on the finished app and fix everything then. Still open from it: how long videos handle small zooms (B1): Claude recommends a timeline zoom control plus a minimum on-screen width for zoom blocks.
+- **QA findings (pass 3 done 2026-12-14; report merged into main as `QA-REPORT.md` + `qa-screenshots/`).** Fix order: B1 (long-video zoom slivers; Claude recommends a timeline zoom control plus a minimum on-screen width; touches `TimelineView`, now also used by C1's sound wave), N1, L2/L3, N9/L4/N3, L6/L7/M1. Questions for Mari: N8 (zoom magnifies None's black bars), N2 (motion blur), N4 (area size units), whether the sound wave should start after the clip label.
 
 - **Autosave** is Maybe. Claude recommends building it into capture in phase 2, because it's cheap there.
 - **Edit by transcript and filler-word removal** are Future, but transcription is Never. They need a transcript, so revisit transcription if those move up.
