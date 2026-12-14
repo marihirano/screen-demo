@@ -13,9 +13,16 @@ func check(_ ok: Bool, _ what: String) {
 }
 let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("vet-checks-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+// VET_ONLY_CAMERA=1: only the camera checks (C2).
+if ProcessInfo.processInfo.environment["VET_ONLY_CAMERA"] != nil {
+    try await CameraChecks.run(tmp: tmp)
+    print(failures == 0 ? "\nAll camera checks passed." : "\n\(failures) camera check(s) failed.")
+    exit(failures == 0 ? 0 : 1)
+}
 // VET_ONLY_SOUND=1: only the sound checks (C1), which are quicker to rerun.
 if ProcessInfo.processInfo.environment["VET_ONLY_SOUND"] != nil {
     try await SoundChecks.run(tmp: tmp)
+try await CameraChecks.run(tmp: tmp)
     print(failures == 0 ? "\nAll sound checks passed." : "\n\(failures) sound check(s) failed.")
     exit(failures == 0 ? 0 : 1)
 }
@@ -866,6 +873,7 @@ do {
 }
 
 try await SoundChecks.run(tmp: tmp)
+try await CameraChecks.run(tmp: tmp)
 
 // Speed test, only when asked: VET_PERF=1 swift run -c release CoreChecks (makes a 4K, 30 s test recording).
 if ProcessInfo.processInfo.environment["VET_PERF"] != nil {

@@ -276,6 +276,24 @@ public enum Settings {
     public static let soundWaveHeight = 0.62
     public static let soundWaveOpacity = 0.32
 
+    // MARK: Camera (phase 3, C2) — Claude's calls, for Mari to review
+    /// The camera is off until the person picks one on the area card (then remembered).
+    public static let defaultCameraOn = false
+    /// The camera's own video, saved inside the project package under this name.
+    public static let cameraFileName = "camera.mov"
+    /// Frames per second the camera is recorded at (faster cameras are thinned out to this).
+    public static let cameraFPS = 30.0
+    /// Camera bitrate: bits per second per megapixel (HEVC, hardware encoder). A 1080p camera gets about 8 Mbit/s.
+    public static let cameraBitsPerMegapixel = 4_000_000.0
+    /// Show the camera mirrored, like a mirror. The file itself is saved as the camera sees it; this is
+    /// how the bubble is shown while recording and the default for the editor's bubble (C3).
+    public static let defaultCameraMirror = true
+    /// The live bubble while recording: diameter (points), distance from the screen's bottom-left corner,
+    /// and its white ring.
+    public static let cameraBubbleDiameter: Double = 168
+    public static let cameraBubbleMargin: Double = 32
+    public static let cameraBubbleRingWidth: Double = 3
+
 }
 
 public struct GradientPreset: Sendable {

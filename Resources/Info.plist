@@ -14,6 +14,7 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSCameraUsageDescription</key><string>Video Editor records your camera with your screen recordings, so you can show your face in a bubble. Pick a camera, or none, on the recording card.</string>
     <key>NSMicrophoneUsageDescription</key><string>Video Editor records your voice with your screen recordings. You can switch the microphone off on the recording card.</string>
     <key>CFBundleDocumentTypes</key>
     <array>

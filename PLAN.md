@@ -104,7 +104,7 @@ Loom-style recording: your face in a bubble and your voice over the screen. Mari
 
   **Try it:** record a minute talking over your screen, cut out a pause, speed up a part, and export. The voice should stay in sync and sound natural.
 
-- **C2. Camera recording**
+- **C2. Camera recording** — **built 2026-12-14 on branch `claude/c2-camera-c2d05f`, for Mari to try** (also fixes QA's N1)
   - Camera and microphone choices on the recording card (next to Record Video): which camera, which microphone, each with an off option; remembered between takes
   - macOS's camera and microphone permission prompts, with the same kind of help window as screen recording
   - A live camera bubble on screen while you record (draggable), so you can see yourself. It's left out of the screen recording, because the editor draws the real one

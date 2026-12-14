@@ -41,6 +41,19 @@ final class RecordingController: ObservableObject {
     @Published var recordSystemSound: Bool = UserDefaults.standard.object(forKey: "recordSystemSound") as? Bool ?? Settings.defaultRecordSystemSound {
         didSet { UserDefaults.standard.set(recordSystemSound, forKey: "recordSystemSound") }
     }
+    /// Which microphone (C2): nil = the Mac's default input. Only offered when there's more than one.
+    @Published var microphoneID: String? = UserDefaults.standard.string(forKey: "microphoneID") {
+        didSet { if Self.debugDevices == nil { UserDefaults.standard.set(microphoneID, forKey: "microphoneID") } }
+    }
+    /// Which camera (C2): nil = no camera (the default). Remembered between takes; a camera that isn't
+    /// connected now counts as off but stays remembered for when it's back.
+    @Published var cameraID: String? = UserDefaults.standard.string(forKey: "cameraID") {
+        didSet { if Self.debugDevices == nil { UserDefaults.standard.set(cameraID, forKey: "cameraID") } }   // snapshots don't save
+    }
+    @Published private(set) var cameras: [CaptureDeviceChoice] = []
+    @Published private(set) var microphones: [CaptureDeviceChoice] = []
+    /// The permission help shows the camera's help instead of the screen recording's.
+    @Published var showsCameraHelp = false
     @Published private(set) var displays: [DisplayChoice] = []
     @Published private(set) var windows: [WindowChoice] = []
 
@@ -52,6 +65,9 @@ final class RecordingController: ObservableObject {
     private var skipRequested = false
     private var panel: RecordingControlPanel?
     private var highlight: RecordingHighlight?
+    private var camera: CameraRecorder?
+    private var bubble: CameraBubble?
+    private var deviceObservers: [NSObjectProtocol] = []
     private var timer: Timer?
     private var hiddenWindows: [NSWindow] = []
     private let picker = AreaPicker()
@@ -72,14 +88,70 @@ final class RecordingController: ObservableObject {
     func showSetup() {
         guard !isBusy else { return }
         refreshPermission()
-        guard hasPermission else { setupShown = true; return }
-        // The microphone question comes first (only the very first time), so it doesn't land on the countdown.
-        if recordMicrophone && MicrophonePermission.notAsked && !debugAssumePermission {
-            Task { _ = await MicrophonePermission.request(); pickArea() }
-            return
+        guard hasPermission else { showsCameraHelp = false; setupShown = true; return }
+        refreshDevices()
+        // The microphone and camera questions come first (only the very first time), so they don't land on the
+        // dimmed screens or the countdown. A camera that macOS refuses shows its help instead of the screens.
+        let askMic = recordMicrophone && MicrophonePermission.notAsked && !debugAssumePermission
+        let askCamera = chosenCamera != nil && CameraPermission.notAsked && !debugAssumePermission
+        guard askMic || askCamera || cameraRefused else { pickArea(); return }
+        Task {
+            if askMic { _ = await MicrophonePermission.request() }
+            if askCamera { _ = await CameraPermission.request() }
+            if cameraRefused { showCameraHelp() } else { pickArea() }
         }
-        pickArea()
     }
+
+    // MARK: Camera and microphone (C2)
+
+    /// The chosen camera, if it's connected now.
+    var chosenCamera: CaptureDeviceChoice? { cameras.first { $0.id == cameraID } }
+    /// The chosen microphone, or the Mac's default input.
+    var chosenMicrophone: CaptureDeviceChoice? {
+        microphones.first { $0.id == microphoneID } ?? microphones.first { $0.id == CaptureDevices.defaultMicrophoneID } ?? microphones.first
+    }
+    /// A camera is chosen but macOS said no.
+    private var cameraRefused: Bool { chosenCamera != nil && !CameraPermission.isGranted && !CameraPermission.notAsked && !debugAssumePermission }
+
+    /// Reads the connected cameras and microphones (and again whenever one is plugged in or out).
+    func refreshDevices() {
+        if let fake = Self.debugDevices { cameras = fake.cameras; microphones = fake.mics; return }
+        cameras = CaptureDevices.cameras()
+        microphones = CaptureDevices.microphones()
+        guard deviceObservers.isEmpty else { return }
+        for name in [AVCaptureDevice.wasConnectedNotification, AVCaptureDevice.wasDisconnectedNotification] {
+            deviceObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshDevices() }
+            })
+        }
+    }
+
+    /// The area card's camera menu. Asks macOS the first time; if it's refused, the dimmed screens close and the
+    /// camera help appears (with "Record Without Camera").
+    func chooseCamera(_ id: String?) {
+        cameraID = id
+        guard id != nil, !debugAssumePermission else { return }
+        Task {
+            if CameraPermission.notAsked { _ = await CameraPermission.request() }
+            if !CameraPermission.isGranted { picker.cancel(); showCameraHelp() }
+        }
+    }
+
+    /// The area card's microphone menu: a microphone (switches it on) or nil to switch it off.
+    func chooseMicrophone(_ id: String?) {
+        if let id { microphoneID = id; recordMicrophone = true } else { recordMicrophone = false }
+    }
+
+    private func showCameraHelp() { showsCameraHelp = true; setupShown = true }
+
+    /// Camera help: carry on without the camera.
+    func recordWithoutCamera() { cameraID = nil; showsCameraHelp = false; setupShown = false; pickArea() }
+
+    /// Debug snapshot only: `VET_SNAPSHOT_DEVICES=1` shows two made-up cameras and microphones, with a camera chosen.
+    static let debugDevices: (cameras: [CaptureDeviceChoice], mics: [CaptureDeviceChoice])? =
+        ProcessInfo.processInfo.environment["VET_SNAPSHOT_DEVICES"] == nil ? nil : (
+            [CaptureDeviceChoice(id: "cam1", name: "FaceTime HD Camera"), CaptureDeviceChoice(id: "cam2", name: "Mari's iPhone Camera")],
+            [CaptureDeviceChoice(id: "mic1", name: "MacBook Pro Microphone"), CaptureDeviceChoice(id: "mic2", name: "Studio Display Microphone")])
 
     func refreshPermission() { hasPermission = ScreenRecordingPermission.isGranted || debugAssumePermission }
     /// Debug snapshot only: show the options as if the permission were granted.
@@ -114,6 +186,7 @@ final class RecordingController: ObservableObject {
     /// Area: hides the editor, lets the person drag a rectangle, then brings it back.
     func pickArea() {
         setupShown = false
+        refreshDevices()
         let shown = visibleMainWindows()
         shown.forEach { $0.orderOut(nil) }
         pickingArea = true
@@ -164,6 +237,7 @@ final class RecordingController: ObservableObject {
         guard phase == .idle, canStart else { if !hasPermission { showSetup() }; return }
         guard EditorModel.shared.confirmDiscardChanges() else { return }
         setupShown = false
+        if cameras.isEmpty && cameraID != nil { refreshDevices() }   // the shortcut can start without the picker
 
         let target: CaptureTarget
         let name: String
@@ -219,6 +293,21 @@ final class RecordingController: ObservableObject {
         }
         self.panel = panel
 
+        // The camera (C2): its file goes inside the project package; the live bubble is shown now, before the
+        // stream is set up, so it's left out of the screen recording like the app's other windows.
+        let camera = chosenCamera.flatMap { cam -> CameraRecorder? in
+            let package = url.deletingPathExtension().appendingPathExtension(Settings.projectExtension)
+            try? FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+            return CameraRecorder(deviceID: cam.id, fileURL: package.appendingPathComponent(Settings.cameraFileName),
+                                  clock: { [weak recorder] in recorder?.clock ?? CaptureClock() })
+        }
+        self.camera = camera
+        if let camera, let s = screen {
+            let bubble = CameraBubble(session: camera.session)
+            bubble.show(on: s)
+            self.bubble = bubble
+        }
+
         let seconds = Settings.recordingCountdownSeconds
         phase = .countdown(seconds)   // set before hiding the editor, so the app doesn't quit with no window showing
         skipRequested = false
@@ -236,10 +325,14 @@ final class RecordingController: ObservableObject {
         countdownTask = Task { [weak self] in
             do {
                 // Getting the stream ready runs during the countdown (the overlay and control are this app's, so not recorded).
+                // The camera starts at the same time, so the bubble is live during the countdown.
+                let cameraStart = Task.detached { await camera?.start() }
                 let prep = try await recorder.prepare(target: target, hideDesktopIcons: self?.hideDesktopIcons ?? true,
                                                       excludingWindowsOf: getpid(), name: name,
                                                       microphone: self?.recordMicrophone ?? false,
+                                                      microphoneID: self?.microphoneID,
                                                       systemSound: self?.recordSystemSound ?? false)
+                await cameraStart.value
                 countdown: for n in stride(from: seconds, to: 0, by: -1) {
                     self?.phase = .countdown(n); overlay.set(n)
                     for _ in 0..<20 {                                   // 1 s in small steps, so Skip is instant
@@ -290,8 +383,8 @@ final class RecordingController: ObservableObject {
     func cancel() {
         guard case .countdown = phase else { return }
         countdownTask?.cancel()
-        let recorder = self.recorder
-        Task { await recorder?.discard() }
+        let recorder = self.recorder, camera = self.camera
+        Task { await recorder?.discard(); await Self.discard(camera) }
         cleanUp()
     }
 
@@ -308,8 +401,19 @@ final class RecordingController: ObservableObject {
         guard alert.runModal() == .alertSecondButtonReturn else { return }
         guard phase == .recording || phase == .paused else { return }   // stopped in the meantime (shortcut)
         watcher?.stop()
-        Task { await recorder.discard() }
+        let camera = self.camera
+        Task { await recorder.discard(); await Self.discard(camera) }
         cleanUp()
+    }
+
+    /// Throws away the camera's file, and the project folder it made if nothing else is in it.
+    private static func discard(_ camera: CameraRecorder?) async {
+        guard let camera else { return }
+        await camera.discard()
+        let package = camera.fileURL.deletingLastPathComponent()
+        if (try? FileManager.default.contentsOfDirectory(atPath: package.path))?.isEmpty ?? false {
+            try? FileManager.default.removeItem(at: package)
+        }
     }
 
     /// Stop: finishes the file, saves a project with the cursor log beside it, and opens it in the editor.
@@ -318,11 +422,14 @@ final class RecordingController: ObservableObject {
         phase = .finishing
         watcher?.stop()
         NSApp.activate()   // asked now, while the Stop click or shortcut still counts as the user's own action
+        bubble?.close(); bubble = nil
+        let camera = self.camera
         Task {
             do {
                 let duration = try await recorder.stop()
                 log?.finish(at: duration)
-                let package = try await saveProject(video: recorder.fileURL, sound: recorder.soundTracks)
+                let cameraTake = await camera?.finish(duration: duration)
+                let package = try await saveProject(video: recorder.fileURL, sound: recorder.soundTracks, camera: cameraTake)
                 await EditorModel.shared.openProject(package)
                 EditorModel.shared.isFreshRecording = true
                 cleanUp()   // after opening, so the window comes forward already showing the recording
@@ -332,10 +439,11 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    private func saveProject(video: URL, sound: [AudioTrack.Kind]) async throws -> URL {
+    private func saveProject(video: URL, sound: [AudioTrack.Kind], camera: CameraRecording?) async throws -> URL {
         let info = try await VideoInfo.load(video)
         var project = Project(source: info.sourceVideo)
         project.cursor = log?.track ?? CursorTrack()
+        project.camera = camera
         // Name the sound tracks, if the file has the ones asked for (a source that sent nothing leaves no track).
         let inFile = (try? await AVURLAsset(url: video).loadTracks(withMediaType: .audio).count) ?? 0
         if inFile == sound.count { project.timeline.audioTracks = sound.enumerated().map { AudioTrack(index: $0, kind: $1) } }
@@ -345,8 +453,8 @@ final class RecordingController: ObservableObject {
     }
 
     private func fail(_ error: Error) {
-        let recorder = self.recorder
-        if phase != .finishing { Task { await recorder?.discard() } }
+        let recorder = self.recorder, camera = self.camera
+        if phase != .finishing { Task { await recorder?.discard(); await Self.discard(camera) } }
         cleanUp()
         EditorModel.shared.errorMessage = "Recording stopped. \(error.localizedDescription)"
     }
@@ -357,6 +465,8 @@ final class RecordingController: ObservableObject {
         countdown?.close(); countdown = nil
         panel?.close(); panel = nil
         highlight?.close(); highlight = nil
+        bubble?.close(); bubble = nil
+        camera = nil
         recorder = nil; log = nil; countdownTask = nil
         phase = .idle; elapsed = 0
         bringEditorForward()

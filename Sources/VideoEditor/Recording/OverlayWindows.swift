@@ -93,7 +93,9 @@ final class AreaPicker {
     func run(done: @escaping ((CGDirectDisplayID, CGRect)?) -> Void) {
         NSApp.activate(ignoringOtherApps: true)
         for screen in NSScreen.screens {
-            let w = OverlayWindow(frame: screen.frame, level: .screenSaver)
+            // Just under the level of menus (C2), so the card's camera and microphone menus open above it;
+            // still above the menu bar and the Dock.
+            let w = OverlayWindow(frame: screen.frame, level: NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1))
             let v = AreaPickerView(frame: CGRect(origin: .zero, size: screen.frame.size))
             let id = screen.displayID
             v.finish = { [weak self] rect in
@@ -112,7 +114,11 @@ final class AreaPicker {
         NSCursor.crosshair.push()
     }
 
+    /// Closes the dimmed screens as if Esc was pressed (the camera help needs the editor window).
+    func cancel() { views.first?.finish?(nil) }
+
     private func close() {
+        guard !windows.isEmpty else { return }
         NSCursor.pop()
         windows.forEach { $0.orderOut(nil) }
         windows = []
@@ -161,10 +167,23 @@ private final class AreaPickerView: NSView {
         placeCard()
     }
 
-    /// The card sits in the middle of the area.
+    /// The card sits in the middle of the area. If the area is too small to hold it, it goes just below the area
+    /// (or above, right, left, whichever has room), and it's always kept on the screen (QA finding N1).
     private func placeCard() {
         guard let card, let r = rect else { return }
-        card.setFrameOrigin(CGPoint(x: (r.midX - card.frame.width / 2).rounded(), y: (r.midY - card.frame.height / 2).rounded()))
+        let pad: CGFloat = 20                     // the card's room for its shadow, on every side
+        let margin: CGFloat = 8, gap: CGFloat = 12
+        let vw = card.frame.width - pad * 2, vh = card.frame.height - pad * 2   // the visible card
+        var x = r.midX - vw / 2, y = r.midY - vh / 2
+        if vw + margin * 2 > r.width || vh + margin * 2 > r.height {
+            if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap }          // below (top-left origin)
+            else if r.minY - gap - vh >= margin { y = r.minY - gap - vh }                // above
+            else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap }      // right
+            else if r.minX - gap - vw >= margin { x = r.minX - gap - vw }                // left
+        }
+        x = min(max(x, margin), bounds.width - margin - vw)
+        y = min(max(y, margin), bounds.height - margin - vh)
+        card.setFrameOrigin(CGPoint(x: (x - pad).rounded(), y: (y - pad).rounded()))
     }
 
     /// Typed size: the area grows or shrinks around its centre (Mari), kept on the display and at least the minimum size.
@@ -272,7 +291,7 @@ private struct AreaCard: View {
             }
             .padding(.vertical, Theme.s3)
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
-            SoundChoices(recorder: RecordingController.shared)
+            RecordingChoices(recorder: RecordingController.shared)
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             Button(action: record) {
                 HStack(spacing: Theme.s3) {
@@ -287,7 +306,7 @@ private struct AreaCard: View {
             .buttonStyle(.plain)
         }
         .foregroundStyle(Color.white.opacity(0.92))
-        .frame(width: 230)
+        .frame(width: 256)   // was 230; wider for camera and microphone names (C2)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.2, opacity: 0.97)))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.08)))
         .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
@@ -322,37 +341,5 @@ private struct AreaCard: View {
             .frame(width: 76).padding(.vertical, Theme.s1 + 1)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Color.white.opacity(field == focus ? 0.14 : 0.07)))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Color(nsColor: .controlAccentColor), lineWidth: field == focus ? 1.5 : 0))
-    }
-}
-
-/// The area card's sound switches (C1): microphone and the Mac's own sound, each on or off, remembered.
-/// A stand-in until Mari's camera and microphone card (before C2).
-private struct SoundChoices: View {
-    @ObservedObject var recorder: RecordingController
-
-    var body: some View {
-        HStack(spacing: 0) {
-            choice("Microphone", on: "mic.fill", off: "mic.slash", isOn: $recorder.recordMicrophone,
-                   help: "Record your voice from the Mac's microphone")
-            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 20)
-            choice("Mac sound", on: "speaker.wave.2.fill", off: "speaker.slash", isOn: $recorder.recordSystemSound,
-                   help: "Record what the Mac plays (videos, apps), but not this app")
-        }
-    }
-
-    private func choice(_ title: String, on: String, off: String, isOn: Binding<Bool>, help: String) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
-            HStack(spacing: Theme.s2) {
-                Image(systemName: isOn.wrappedValue ? on : off).font(.system(size: 13)).frame(width: 18)
-                Text(title).font(Theme.fontCallout)
-            }
-            .opacity(isOn.wrappedValue ? 1 : 0.45)
-            .frame(maxWidth: .infinity).padding(.vertical, Theme.s3)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(help + (isOn.wrappedValue ? " (on)" : " (off)"))
-        .accessibilityLabel(title)
-        .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
     }
 }

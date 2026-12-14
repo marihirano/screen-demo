@@ -44,13 +44,19 @@ enum DebugSnapshot {
                 model.setOutput { $0.format = format == "gif" ? .gif : .mp4 }
                 model.startExport()
             }
-            // VET_SNAPSHOT_RECORD=hint|area draws the area picker (`…-overlay.png`)
-            // and shows the floating recording control (`…-panel.png`) as if recording for 12 s.
+            // VET_SNAPSHOT_RECORD=hint|area|corner draws the area picker (`…-overlay.png`; corner = a 64 pt area
+            // in the top-left corner, for QA's N1), shows the floating recording control (`…-panel.png`) as if
+            // recording for 12 s, and draws the empty camera bubble (`…-bubble.png`).
+            // VET_SNAPSHOT_DEVICES=1 lists two made-up cameras and microphones, with the first camera chosen.
             var panelView: NSView?
             var overlayView: NSView?
+            var bubbleLayer: CALayer?
             if let kind = env["VET_SNAPSHOT_RECORD"] {   // "hint" = the drag hint, anything else = an area chosen
                 let rec = RecordingController.shared
-                let area = CGRect(x: 200, y: 150, width: 1280, height: 720)
+                rec.refreshDevices()
+                if env["VET_SNAPSHOT_DEVICES"] != nil { rec.cameraID = "cam1"; rec.microphoneID = "mic2" }
+                let area = kind == "corner" ? CGRect(x: 6, y: 30, width: 64, height: 64) : CGRect(x: 200, y: 150, width: 1280, height: 720)
+                bubbleLayer = CameraBubble(session: nil).contentView?.layer
                 rec.area = (CGMainDisplayID(), area)
                 panelView = rec.debugControlPanelView()
                 let size = NSScreen.main?.frame.size ?? CGSize(width: 1728, height: 1117)
@@ -101,6 +107,15 @@ enum DebugSnapshot {
                 if let v = styleView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                     v.cacheDisplay(in: v.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + "-style.png"))
+                }
+                if let l = bubbleLayer, let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(l.bounds.width * 2), pixelsHigh: Int(l.bounds.height * 2),
+                                                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                   let ctx = NSGraphicsContext(bitmapImageRep: rep)?.cgContext {
+                    ctx.setFillColor(NSColor(white: 0.55, alpha: 1).cgColor); ctx.fill(CGRect(x: 0, y: 0, width: rep.pixelsWide, height: rep.pixelsHigh))
+                    ctx.scaleBy(x: 2, y: 2)
+                    l.render(in: ctx)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + "-bubble.png"))
                 }
                 if let v = panelView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                     v.cacheDisplay(in: v.bounds, to: rep)

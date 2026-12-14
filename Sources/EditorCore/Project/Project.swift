@@ -16,10 +16,12 @@ public struct Project: Codable, Equatable, Sendable {
     public var cursor: CursorTrack = .init()
     /// How the cursor is drawn (P2). Only used when `cursor` has data.
     public var cursorLook: CursorLook = .init()
+    /// The camera's own video, when the recording was made with a camera (C2). Nil otherwise.
+    public var camera: CameraRecording? = nil
 
     public init(source: SourceVideo) { self.source = source }
 
-    enum CodingKeys: String, CodingKey { case version, source, output, timeline, crop, style, cursor, cursorLook }
+    enum CodingKeys: String, CodingKey { case version, source, output, timeline, crop, style, cursor, cursorLook, camera }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -31,6 +33,7 @@ public struct Project: Codable, Equatable, Sendable {
         style = try c.decodeIfPresent(FrameStyle.self, forKey: .style) ?? .init()
         cursor = try c.decodeIfPresent(CursorTrack.self, forKey: .cursor) ?? .init()
         cursorLook = try c.decodeIfPresent(CursorLook.self, forKey: .cursorLook) ?? .init()
+        camera = try? c.decodeIfPresent(CameraRecording.self, forKey: .camera)   // a damaged entry = no camera, not an error
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -43,6 +46,7 @@ public struct Project: Codable, Equatable, Sendable {
         try c.encode(style, forKey: .style)
         try c.encode(cursor, forKey: .cursor)
         try c.encode(cursorLook, forKey: .cursorLook)
+        try c.encodeIfPresent(camera, forKey: .camera)   // left out when there's no camera
     }
 }
 

@@ -50,6 +50,13 @@ public struct CaptureClock: Equatable, Sendable {
         return total
     }
 
+    /// Recording time for a sample stamped at `hostTime` (sound or a camera frame, which can arrive late),
+    /// or nil if it falls before the first frame or inside a pause.
+    public func sampleTime(_ hostTime: Double) -> Double? {
+        guard let start, let paused = pausedBefore(hostTime) else { return nil }
+        return hostTime - start - paused
+    }
+
     /// Length of the recording so far (for the timer), counting up to `hostTime`.
     public func elapsed(_ hostTime: Double) -> Double {
         guard let start else { return 0 }

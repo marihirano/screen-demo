@@ -75,7 +75,8 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
     /// `microphone` records the default input if macOS allows it (otherwise the take is silent, not refused);
     /// `systemSound` records what the Mac plays, except this app's own sounds.
     public func prepare(target: CaptureTarget, hideDesktopIcons: Bool, excludingWindowsOf pid: pid_t,
-                        name: String, microphone: Bool = false, systemSound: Bool = false) async throws -> (geometry: CaptureGeometry, info: CaptureInfo) {
+                        name: String, microphone: Bool = false, microphoneID: String? = nil,
+                        systemSound: Bool = false) async throws -> (geometry: CaptureGeometry, info: CaptureInfo) {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
         let filter: SCContentFilter
         let kind: CaptureInfo.Kind
@@ -137,7 +138,7 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         if systemSound { try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue) }
         self.stream = stream
-        if microphone { micSession = makeMicSession() }
+        if microphone { micSession = makeMicSession(deviceID: microphoneID) }
         try makeWriter(width: size.width, height: size.height, systemSound: systemSound)
         // The microphone warms up during the countdown, so the first words aren't lost; its sound is only
         // kept from the first video frame on.
@@ -156,9 +157,11 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
         return r
     }
 
-    /// The default microphone, delivering plain 48 kHz mono to `queue`. Nil if it isn't allowed or there's none.
-    private func makeMicSession() -> AVCaptureSession? {
-        guard MicrophonePermission.isGranted, let device = AVCaptureDevice.default(for: .audio),
+    /// The chosen microphone (or the Mac's default input if it's nil or not connected), delivering plain
+    /// 48 kHz mono to `queue`. Nil if it isn't allowed or there's none.
+    private func makeMicSession(deviceID: String?) -> AVCaptureSession? {
+        guard MicrophonePermission.isGranted,
+              let device = deviceID.flatMap(AVCaptureDevice.init(uniqueID:)) ?? AVCaptureDevice.default(for: .audio),
               let input = try? AVCaptureDeviceInput(device: device) else { return nil }
         let session = AVCaptureSession()
         let output = AVCaptureAudioDataOutput()

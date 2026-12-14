@@ -301,6 +301,12 @@ final class EditorModel: ObservableObject {
         return map.sourceTime(forOutput: (r.start + r.end) / 2)
     }
 
+    /// The camera's video inside the project package (C2), or nil if there's none or it's missing.
+    var cameraFileURL: URL? {
+        guard let project, let projectURL else { return nil }
+        return ProjectStore.cameraURL(for: project, packageURL: projectURL)
+    }
+
     /// Name shown in the window title.
     var displayName: String {
         if let projectURL { return projectURL.deletingPathExtension().lastPathComponent }
@@ -374,7 +380,8 @@ final class EditorModel: ObservableObject {
     private func write(to url: URL) {
         guard let project, let sourceURL else { return }
         do {
-            try ProjectStore.save(project, sourceURL: sourceURL, to: url)
+            // Save As copies the camera's video (kept inside the package) to the new project too.
+            try ProjectStore.save(project, sourceURL: sourceURL, to: url, carryingFilesFrom: projectURL)
             projectURL = url
             savedProject = project
             NSDocumentController.shared.noteNewRecentDocumentURL(url)

@@ -15,7 +15,9 @@ public enum ProjectStore {
 
     /// Writes the project into the package at `packageURL`, creating the folder if needed.
     /// Refreshes the source references (absolute path, relative path, bookmark) on the way.
-    public static func save(_ project: Project, sourceURL: URL, to packageURL: URL) throws {
+    /// `carryingFilesFrom`: the package it was saved in before (Save As). Files kept inside the package
+    /// (the camera's video) are copied over, so the new project still has them.
+    public static func save(_ project: Project, sourceURL: URL, to packageURL: URL, carryingFilesFrom oldPackage: URL? = nil) throws {
         var project = project
         project.source.path = sourceURL.path
         project.source.relativePath = relativePath(from: packageURL.deletingLastPathComponent(), to: sourceURL)
@@ -26,6 +28,22 @@ public enum ProjectStore {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(project)
         try data.write(to: packageURL.appendingPathComponent(Settings.projectFileName), options: .atomic)
+
+        if let oldPackage, let camera = project.camera,
+           oldPackage.standardizedFileURL != packageURL.standardizedFileURL,
+           let from = cameraURL(for: project, packageURL: oldPackage) {
+            let to = packageURL.appendingPathComponent(camera.file)
+            try? FileManager.default.removeItem(at: to)
+            try FileManager.default.copyItem(at: from, to: to)
+        }
+    }
+
+    /// The camera's video inside the package, or nil if the project has no camera or its file is missing
+    /// (the project still opens; only the camera is lost).
+    public static func cameraURL(for project: Project, packageURL: URL) -> URL? {
+        guard let camera = project.camera, !camera.file.isEmpty, !camera.file.contains("/") else { return nil }
+        let url = packageURL.appendingPathComponent(camera.file)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
     /// Reads a project package and finds its source video.

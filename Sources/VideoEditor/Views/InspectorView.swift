@@ -49,8 +49,24 @@ struct InspectorView: View {
                 }
             }
             if !model.soundTracks.isEmpty { SoundSection() }
+            if let camera = model.project?.camera { cameraNote(camera) }
             Button("Reset style") { model.updateStyle { $0 = FrameStyle() } }
                 .buttonStyle(QuietButtonStyle(fullWidth: true))
+        }
+    }
+
+    // MARK: Camera (C2)
+
+    /// Until the bubble arrives (C3): says the camera was recorded, or that its file is missing.
+    private func cameraNote(_ camera: CameraRecording) -> some View {
+        PanelSection("Camera") {
+            HStack(alignment: .top, spacing: Theme.s2) {
+                Image(systemName: model.cameraFileURL == nil ? "video.slash" : "video")
+                    .font(.system(size: 12, weight: .light)).frame(width: 16).foregroundStyle(Theme.secondaryText)
+                PanelNote(model.cameraFileURL == nil
+                          ? "The camera's video is missing from this project, so it can't be shown."
+                          : "\(camera.deviceName) was recorded with this video. Its bubble arrives in the next update.")
+            }
         }
     }
 
