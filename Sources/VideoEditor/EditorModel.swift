@@ -39,7 +39,7 @@ final class EditorModel: ObservableObject {
     @Published private(set) var isCutMode = false
     private lazy var cutMode = CutMode { [weak self] in self?.endCutMode() }
     /// Which tab the Style panel shows (the Cursor tab exists only for recordings made in the app).
-    enum StyleTab: Hashable { case general, cursor }
+    enum StyleTab: Hashable { case general, cursor, camera }
     @Published var styleTab: StyleTab = .general
     @Published var errorMessage: String?
     @Published var export: ExportState?
@@ -100,6 +100,42 @@ final class EditorModel: ObservableObject {
 
     func updateCursorLook(_ change: (inout CursorLook) -> Void) {
         edit(group: "cursorLook") { change(&$0.cursorLook) }
+    }
+
+    // MARK: Camera bubble (C3)
+
+    /// True for recordings made with a camera; only these show the Camera tab.
+    var hasCamera: Bool { project?.camera != nil }
+
+    /// Changes the bubble's look (undoable; one slider drag = one step).
+    func updateCameraLook(_ change: (inout CameraLook) -> Void) {
+        edit(group: "cameraLook") { change(&$0.cameraLook) }
+    }
+
+    /// Mirror switch: kept with the camera itself (`CameraRecording.mirrored`).
+    func setCameraMirrored(_ on: Bool) {
+        edit { $0.camera?.mirrored = on }
+    }
+
+    /// "Reset camera style": the default bubble, mirrored.
+    func resetCameraLook() {
+        edit { $0.cameraLook = CameraLook(); $0.camera?.mirrored = Settings.defaultCameraMirror }
+    }
+
+    /// While the bubble is dragged on the preview: its centre (fractions of the picture). The preview draws it there.
+    @Published private(set) var cameraDragCenter: CGPoint?
+
+    func dragCamera(to center: CGPoint) {
+        cameraDragCenter = center
+        drawer?.cameraDragCenter = center
+    }
+
+    /// Dropping the bubble: it snaps to the nearest corner (one undo step) and glides there.
+    func dropCamera() {
+        guard let c = cameraDragCenter else { return }
+        cameraDragCenter = nil
+        updateCameraLook { $0.corner = .nearest(to: c) }
+        drawer?.releaseCameraDrag(from: c)
     }
 
     // MARK: Sound (C1)
@@ -353,6 +389,14 @@ final class EditorModel: ObservableObject {
         hoverTime = nil; editTime = nil; selectedClip = nil; selectedZoom = nil; isCropMode = false
         self.sourceURL = source.url
         self.projectURL = projectURL
+        drawer?.cameraFrames = nil
+        if let cameraURL = cameraFileURL {
+            Task { [weak self] in
+                let frames = await CameraFrames.open(cameraURL)
+                guard let self, self.cameraFileURL == cameraURL else { return }
+                self.drawer?.cameraFrames = frames
+            }
+        }
         playback.load(source)
         soundWave = SoundWave(peaksPerSecond: Settings.soundWavePeaksPerSecond, tracks: [])
         let url = source.url
@@ -454,6 +498,7 @@ final class EditorModel: ObservableObject {
         if let sourceURL, isInRecordingsFolder(sourceURL) || isFreshRecording { urls.append(sourceURL) }
         for url in urls { try? FileManager.default.trashItem(at: url, resultingItemURL: nil) }
         project = nil; savedProject = nil; history.reset()
+        drawer?.cameraFrames = nil
         sourceURL = nil; projectURL = nil; sourceDuration = 0
         hoverTime = nil; editTime = nil; selectedClip = nil; selectedZoom = nil; isCropMode = false
         isFreshRecording = false
@@ -492,11 +537,12 @@ final class EditorModel: ObservableObject {
         guard let outURL = FilePanels.chooseExportLocation(suggestedName: name, gif: isGIF) else { export = .choosing; return }
         playback.pause()
         let exporter = Exporter()
+        let cameraURL = cameraFileURL
         self.exporter = exporter
         export = .running(progress: 0)
         Task {
             do {
-                try await exporter.export(project: project, sourceURL: sourceURL, to: outURL) { [weak self] p in
+                try await exporter.export(project: project, sourceURL: sourceURL, cameraURL: cameraURL, to: outURL) { [weak self] p in
                     MainActor.assumeIsolated {
                         if case .running = self?.export { self?.export = .running(progress: p) }
                     }

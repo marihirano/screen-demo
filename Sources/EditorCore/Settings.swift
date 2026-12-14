@@ -293,6 +293,25 @@ public enum Settings {
     public static let cameraBubbleDiameter: Double = 168
     public static let cameraBubbleMargin: Double = 32
 
+    // MARK: Camera bubble in the editor (phase 3, C3) — Claude's calls, for Mari to review
+    /// The bubble's size: its side as a share of the picture's shorter side (0.2 = 216 px on a 1080p video).
+    public static let defaultCameraBubbleSize = 0.2
+    public static let cameraBubbleSizeRange: ClosedRange<Double> = 0.1...0.4
+    /// Gap between the bubble and the picture's edges, as a share of the picture's shorter side.
+    public static let cameraBubbleEdgeGap = 0.04
+    /// Rounded square: corner radius as a share of the bubble's side.
+    public static let cameraRoundedSquareRadius = 0.22
+    /// Border: width in pixels on a picture whose shorter side is 1080 (0 = none, the default, like the live bubble).
+    public static let defaultCameraBorderWidth = 0.0
+    public static let cameraBorderWidthRange: ClosedRange<Double> = 0...12
+    public static let cameraBorderColor = RGBAColor(r: 1, g: 1, b: 1, a: 1)
+    /// Soft shadow under the bubble: strength (0–1), blur and how far down (pixels on a 1080 picture).
+    public static let defaultCameraShadow = 0.35
+    public static let cameraShadowBlur = 28.0
+    public static let cameraShadowOffset = 8.0
+    /// How long the bubble glides into its corner after being dropped on the preview (seconds; preview only).
+    public static let cameraSnapSeconds = 0.18
+
 }
 
 public struct GradientPreset: Sendable {

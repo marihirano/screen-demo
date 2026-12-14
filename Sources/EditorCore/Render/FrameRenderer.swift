@@ -48,26 +48,31 @@ public final class FrameRenderer {
     }
 
     /// Encodes drawing one finished frame into `target`. The caller commits the command buffer.
+    /// `camera`: the camera's frame and the bubble's numbers (C3), or nil for no bubble.
     public func encode(frame pixelBuffer: CVPixelBuffer, uniforms: FrameUniforms, cursor: CursorUniforms = .hidden,
+                       camera: (frame: CVPixelBuffer, uniforms: CameraUniforms)? = nil,
                        backgroundImagePath: String? = nil,
                        into target: MTLTexture, commandBuffer: MTLCommandBuffer) {
         guard let (sourceTex, cvTex) = texture(for: pixelBuffer) else { return }
+        let cameraTex = camera.flatMap { $0.uniforms.isVisible ? texture(for: $0.frame) : nil }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .dontCare
         pass.colorAttachments[0].storeAction = .store
         guard let enc = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
-        var u = uniforms, cu = cursor
+        var u = uniforms, cu = cursor, ku = cameraTex != nil ? camera!.uniforms : CameraUniforms.hidden
         enc.setRenderPipelineState(context.framePipeline)
         enc.setFragmentBytes(&u, length: MemoryLayout<FrameUniforms>.stride, index: 0)
         enc.setFragmentBytes(&cu, length: MemoryLayout<CursorUniforms>.stride, index: 1)
+        enc.setFragmentBytes(&ku, length: MemoryLayout<CameraUniforms>.stride, index: 2)
+        enc.setFragmentTexture(cameraTex?.0 ?? placeholder, index: 3)
         enc.setFragmentTexture(sourceTex, index: 0)
         enc.setFragmentTexture(backgroundTexture(path: backgroundImagePath), index: 1)
         enc.setFragmentTexture(cursor.isVisible ? (context.cursorAtlas ?? placeholder) : placeholder, index: 2)
         enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         enc.endEncoding()
         // Keep the wrapped frame alive until the GPU is done with it.
-        commandBuffer.addCompletedHandler { _ in _ = cvTex }
+        commandBuffer.addCompletedHandler { _ in _ = cvTex; _ = cameraTex }
     }
 
     /// Fills `target` with one colour (used before any video frame is available).

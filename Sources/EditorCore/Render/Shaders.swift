@@ -32,6 +32,15 @@ enum Shaders {
         float4 clicks[4];   // xy = where, z = progress 0–1 (negative = none), w = strength of the faint dark edge
     };
 
+    // Must match CameraUniforms in CameraLayout.swift. Sizes are in pixels of the finished picture.
+    struct CameraUniforms {
+        float4 rect;      // xy = centre, zw = half width and height
+        float4 shape;     // corner radius, border width, shadow strength, shadow blur
+        float4 params;    // x = drawn, y = mirrored, z = shadow offset down
+        float4 source;    // part of the camera picture shown, 0–1
+        float4 border;    // border colour
+    };
+
     struct VOut { float4 position [[position]]; float2 uv; };
 
     // One triangle that covers the whole target.
@@ -155,12 +164,43 @@ enum Shaders {
         return c * (1.0 - body * opacity) + premult * opacity;
     }
 
+    // The camera bubble (C3): on top of the finished picture, outside the zoom. A soft shadow, then the camera's
+    // middle square in a circle or rounded square (mirrored if asked), with an optional border just inside its edge.
+    float3 drawCamera(float3 c, float2 px, constant CameraUniforms &k, texture2d<float> cam) {
+        float2 center = k.rect.xy, halfSize = k.rect.zw;
+        float radius = min(k.shape.x, min(halfSize.x, halfSize.y));
+        // Where this pixel is in the camera's picture (worked out before any branch, for the footprint).
+        float2 local = (px - (center - halfSize)) / max(2.0 * halfSize, float2(1.0));
+        if (k.params.y > 0.5) { local.x = 1.0 - local.x; }
+        float2 uv = k.source.xy + clamp(local, 0.0, 1.0) * k.source.zw;
+        float2 footprint = fwidth(uv) * 0.25;
+        float blur = max(k.shape.w, 0.001);
+        float sd = roundedBoxDistance(px - center - float2(0.0, k.params.z), halfSize, radius);
+        c *= 1.0 - k.shape.z * (1.0 - smoothstep(-blur * 0.6, blur * 0.6, sd));
+        float d = roundedBoxDistance(px - center, halfSize, radius);
+        float inside = clamp(0.5 - d, 0.0, 1.0);
+        if (inside <= 0.0) { return c; }
+        constexpr sampler s(filter::linear, address::clamp_to_edge);
+        float4 v = cam.sample(s, uv + float2(-footprint.x, -footprint.y * 0.5))
+                 + cam.sample(s, uv + float2( footprint.x,  footprint.y * 0.5))
+                 + cam.sample(s, uv + float2( footprint.x * 0.5, -footprint.y))
+                 + cam.sample(s, uv + float2(-footprint.x * 0.5,  footprint.y));
+        float3 picture = (v * 0.25).rgb;
+        if (k.shape.y > 0.0) {
+            float inner = clamp(0.5 - (d + k.shape.y), 0.0, 1.0);   // 1 inside the border's inner edge
+            picture = mix(k.border.rgb, picture, inner);
+        }
+        return mix(c, picture, inside);
+    }
+
     fragment float4 frameFragment(VOut in [[stage_in]],
                                   constant FrameUniforms &u [[buffer(0)]],
                                   constant CursorUniforms &cu [[buffer(1)]],
+                                  constant CameraUniforms &ku [[buffer(2)]],
                                   texture2d<float> source [[texture(0)]],
                                   texture2d<float> backgroundImage [[texture(1)]],
-                                  texture2d<float> cursorAtlas [[texture(2)]]) {
+                                  texture2d<float> cursorAtlas [[texture(2)]],
+                                  texture2d<float> cameraTexture [[texture(3)]]) {
         constexpr sampler s(filter::linear, address::clamp_to_edge);
         // The background zooms with everything else.
         float4 color = backgroundColor(u.camera.xy + in.uv * u.camera.zw, u, backgroundImage);
@@ -201,6 +241,10 @@ enum Shaders {
                 video = drawCursor(video, rec, aa, gx, gy, cu, cursorAtlas);
             }
             color.rgb = mix(color.rgb, video, inside);
+        }
+        // Camera step: the bubble sits on the finished picture (in.uv is outside the zoom), so zooms never move it.
+        if (ku.params.x > 0.5) {
+            color.rgb = drawCamera(color.rgb, px, ku, cameraTexture);
         }
         return float4(color.rgb, 1.0);
     }

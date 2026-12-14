@@ -34,11 +34,16 @@ public final class Exporter: @unchecked Sendable {
         return p
     }
 
-    func makeJob(project: Project, sourceURL: URL) async throws -> RenderJob {
+    func makeJob(project: Project, sourceURL: URL, cameraURL: URL? = nil) async throws -> RenderJob {
         let info = try await VideoInfo.load(sourceURL)
         let asset = AVURLAsset(url: sourceURL)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw VideoInfo.LoadError.noVideoTrack }
         let job = try RenderJob(project: Self.effective(project), info: info, asset: asset, track: track)
+        // The camera bubble (C3): only when it's shown and its file is there.
+        if let cameraURL, project.camera != nil, project.cameraLook.show {
+            let cam = AVURLAsset(url: cameraURL)
+            if let t = try? await cam.loadTracks(withMediaType: .video).first { job.camera = (cam, t) }
+        }
         if job.project.output.format == .mp4 {
             job.sound = try await SoundMix.exportComposition(asset: asset, timeline: project.timeline, map: job.timeMap, offset: info.start)
         }
@@ -46,10 +51,11 @@ public final class Exporter: @unchecked Sendable {
     }
 
     /// Exports (MP4 or GIF, as the project's output says) and reports progress (0–1) on the main
-    /// thread. Throws CancellationError if cancelled.
-    public func export(project: Project, sourceURL: URL, to outputURL: URL,
+    /// thread. Throws CancellationError if cancelled. `cameraURL`: the camera's video inside the project
+    /// (C3), drawn as the bubble; nil = no bubble.
+    public func export(project: Project, sourceURL: URL, cameraURL: URL? = nil, to outputURL: URL,
                        progress: @escaping @Sendable (Double) -> Void) async throws {
-        let job = try await makeJob(project: project, sourceURL: sourceURL)
+        let job = try await makeJob(project: project, sourceURL: sourceURL, cameraURL: cameraURL)
         try await Task.detached(priority: .userInitiated) {
             if job.project.output.format == .gif { try self.runGIF(job, outputURL: outputURL, progress: progress) }
             else { try self.runMP4(job, outputURL: outputURL, progress: progress) }
@@ -62,6 +68,7 @@ public final class Exporter: @unchecked Sendable {
     private func runMP4(_ job: RenderJob, outputURL: URL, progress: @escaping @Sendable (Double) -> Void) throws {
         let output = job.project.output
         let (reader, feeder) = try job.makeReader()
+        let cameraReader = try job.makeCameraReader()
 
         try? FileManager.default.removeItem(at: outputURL)
         let writer: AVAssetWriter
@@ -85,7 +92,7 @@ public final class Exporter: @unchecked Sendable {
         sound?.start(isCancelled: { [weak self] in self?.isCancelled ?? true })
         func fail(_ error: Error) -> Error {
             sound?.cancel()
-            reader.cancelReading(); writer.cancelWriting()
+            reader.cancelReading(); cameraReader?.0.cancelReading(); writer.cancelWriting()
             try? FileManager.default.removeItem(at: outputURL)
             return error
         }
@@ -117,7 +124,8 @@ public final class Exporter: @unchecked Sendable {
                 var out: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out)
                 guard let out else { throw ExportError.cannotWrite("Couldn't prepare a frame.") }
-                inFlight.append((n, out, try job.render(frame: frame, outputTime: t, into: out)))
+                let cam = job.cameraFrame(cameraReader?.1, outputTime: t)
+                inFlight.append((n, out, try job.render(frame: frame, camera: cam, outputTime: t, into: out)))
                 if inFlight.count >= Settings.exportFramesInFlight { try appendOldest() }
                 if n % 10 == 0 {
                     let p = Double(n) / Double(frameCount)
@@ -131,7 +139,7 @@ public final class Exporter: @unchecked Sendable {
         sound?.waitUntilDone()
         if isCancelled { throw fail(CancellationError()) }
         writer.endSession(atSourceTime: CMTime(value: CMTimeValue(frameCount), timescale: timescale))
-        reader.cancelReading()
+        reader.cancelReading(); cameraReader?.0.cancelReading()
         let done = DispatchSemaphore(value: 0)
         writer.finishWriting { done.signal() }
         done.wait()

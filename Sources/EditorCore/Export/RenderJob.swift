@@ -36,6 +36,8 @@ final class RenderJob {
     let timeMap: TimeMap
     /// The edited sound for an MP4 (nil = silent).
     var sound: (AVComposition, AVAudioMix)?
+    /// The camera's video (C3), when the project has a camera, its bubble is shown and its file was found.
+    var camera: (asset: AVAsset, track: AVAssetTrack)?
 
     init(project: Project, info: VideoInfo, asset: AVAsset, track: AVAssetTrack) throws {
         guard let context = MetalContext.shared else { throw Exporter.ExportError.noGPU }
@@ -58,16 +60,42 @@ final class RenderJob {
         return (reader, FrameFeeder(output: out))
     }
 
+    /// A reader for the camera's video (nil = no bubble). Camera-file time = recording time, so its range is
+    /// the screen's range without the video track's own start.
+    func makeCameraReader(timeRange: CMTimeRange? = nil) throws -> (AVAssetReader, FrameFeeder)? {
+        guard let camera else { return nil }
+        let reader: AVAssetReader
+        do { reader = try AVAssetReader(asset: camera.asset) } catch { throw Exporter.ExportError.cannotRead(error.localizedDescription) }
+        let out = AVAssetReaderTrackOutput(track: camera.track, outputSettings: VideoInfo.decodeSettings)
+        out.alwaysCopiesSampleData = false
+        reader.add(out)
+        if let timeRange {
+            reader.timeRange = CMTimeRange(start: CMTimeMaximum(.zero, timeRange.start - CMTime(seconds: info.start + 0.1, preferredTimescale: 600)),
+                                           duration: timeRange.duration + CMTime(seconds: 0.2, preferredTimescale: 600))
+        }
+        guard reader.startReading() else { throw Exporter.ExportError.cannotRead(reader.error?.localizedDescription ?? "") }
+        return (reader, FrameFeeder(output: out))
+    }
+
     func sourceTime(forOutput t: Double) -> Double { info.start + timeMap.sourceTime(forOutput: t) }
 
+    /// The camera frame for an output moment (the latest one at or before it; the first one before it starts).
+    func cameraFrame(_ feeder: FrameFeeder?, outputTime t: Double) -> CVImageBuffer? {
+        guard let feeder else { return nil }
+        return feeder.frame(atSource: timeMap.sourceTime(forOutput: t), tolerance: 0.5 / fps)
+    }
+
     /// Draws the frame for `outputTime` into `buffer` and starts the GPU. Wait on the returned command buffer.
-    func render(frame: CVImageBuffer, outputTime: Double, into buffer: CVPixelBuffer) throws -> MTLCommandBuffer {
+    func render(frame: CVImageBuffer, camera cameraFrame: CVImageBuffer? = nil, outputTime: Double, into buffer: CVPixelBuffer) throws -> MTLCommandBuffer {
         guard let (target, targetRef) = renderer.texture(for: buffer, asTarget: true),
               let cb = renderer.makeCommandBuffer() else { throw Exporter.ExportError.cannotWrite("Couldn't prepare a frame.") }
         let size = CGSize(width: CVPixelBufferGetWidth(frame), height: CVPixelBufferGetHeight(frame))
         let uniforms = FrameLayout.uniforms(project: project, sourceSize: size, outputTime: outputTime, timeMap: timeMap)
         let cursor = FrameLayout.cursorUniforms(project: project, outputTime: outputTime, timeMap: timeMap)
-        renderer.encode(frame: frame, uniforms: uniforms, cursor: cursor,
+        let camera = cameraFrame.map { f in
+            (f, FrameLayout.cameraUniforms(project: project, cameraSize: CGSize(width: CVPixelBufferGetWidth(f), height: CVPixelBufferGetHeight(f))))
+        }
+        renderer.encode(frame: frame, uniforms: uniforms, cursor: cursor, camera: camera,
                         backgroundImagePath: project.style.kind == .image ? project.style.imagePath : nil,
                         into: target, commandBuffer: cb)
         cb.addCompletedHandler { _ in _ = targetRef }

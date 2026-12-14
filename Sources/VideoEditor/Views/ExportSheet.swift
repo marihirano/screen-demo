@@ -111,7 +111,7 @@ private struct ExportOptions: View {
         estimating = true
         try? await Task.sleep(nanoseconds: 250_000_000)   // wait while a choice is still being changed
         if Task.isCancelled { return }
-        gifEstimate = try? await Exporter().estimateGIF(project: project, sourceURL: url)
+        gifEstimate = try? await Exporter().estimateGIF(project: project, sourceURL: url, cameraURL: model.cameraFileURL)
         estimating = false
     }
 }

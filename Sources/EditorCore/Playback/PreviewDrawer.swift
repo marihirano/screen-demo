@@ -13,6 +13,16 @@ public final class PreviewDrawer: NSObject, MTKViewDelegate {
     public var mode: LayoutMode = .normal
     /// How many preview frames showed real video (used by the debug snapshot).
     public private(set) var videoFramesDrawn = 0
+    /// The camera's video (C3), or nil when the project has none or its file is missing.
+    public var cameraFrames: CameraFrames?
+    /// While the bubble is dragged on the preview: its centre (fractions of the picture).
+    public var cameraDragCenter: CGPoint? {
+        didSet { if cameraDragCenter != nil { cameraSnap = nil } }
+    }
+    /// After a drop: where the bubble glides from, and when it started (preview only; export has no glide).
+    private var cameraSnap: (from: CGPoint, start: CFTimeInterval)?
+    /// How many preview frames drew the camera bubble (used by the debug snapshot).
+    public private(set) var cameraFramesDrawn = 0
 
     public init(renderer: FrameRenderer, playback: PlaybackController) {
         self.renderer = renderer
@@ -25,6 +35,22 @@ public final class PreviewDrawer: NSObject, MTKViewDelegate {
         view.framebufferOnly = true
         view.preferredFramesPerSecond = Settings.previewMaxFPS
         view.delegate = self
+    }
+
+    /// The bubble was dropped at `center`: it glides from there into its (newly set) corner.
+    public func releaseCameraDrag(from center: CGPoint) {
+        cameraDragCenter = nil
+        cameraSnap = (center, CACurrentMediaTime())
+    }
+
+    /// The bubble's centre override for this frame: the drag, or the glide after a drop.
+    private func cameraCenter(project: Project) -> CGPoint? {
+        if let cameraDragCenter { return cameraDragCenter }
+        guard let snap = cameraSnap, let target = FrameLayout.cameraBubbleRect(project: project) else { cameraSnap = nil; return nil }
+        let f = (CACurrentMediaTime() - snap.start) / Settings.cameraSnapSeconds
+        if f >= 1 { cameraSnap = nil; return nil }
+        let e = 1 - pow(1 - f, 3)
+        return CGPoint(x: snap.from.x + (target.midX - snap.from.x) * e, y: snap.from.y + (target.midY - snap.from.y) * e)
     }
 
     public nonisolated func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -45,7 +71,17 @@ public final class PreviewDrawer: NSObject, MTKViewDelegate {
             let u = FrameLayout.uniforms(project: project, sourceSize: size, outputTime: outputTime,
                                          timeMap: playback.timeMap, mode: m)
             let cursor = FrameLayout.cursorUniforms(project: project, outputTime: outputTime, timeMap: playback.timeMap)
-            renderer.encode(frame: frame.buffer, uniforms: u, cursor: cursor, backgroundImagePath: project.style.kind == .image ? project.style.imagePath : nil, into: drawable.texture, commandBuffer: cb)
+            // Camera step (C3): the camera frame for the same moment of the recording (camera time = recording time).
+            var camera: (frame: CVPixelBuffer, uniforms: CameraUniforms)?
+            if m != .wholeFrame, project.cameraLook.show, let frames = cameraFrames {
+                let sourceNow = playback.timeMap?.sourceTime(forOutput: outputTime) ?? clock
+                if let cf = frames.frame(at: sourceNow) {
+                    let size = CGSize(width: CVPixelBufferGetWidth(cf), height: CVPixelBufferGetHeight(cf))
+                    let ku = FrameLayout.cameraUniforms(project: project, cameraSize: size, center: cameraCenter(project: project))
+                    if ku.isVisible { camera = (cf, ku); cameraFramesDrawn += 1 }
+                }
+            }
+            renderer.encode(frame: frame.buffer, uniforms: u, cursor: cursor, camera: camera, backgroundImagePath: project.style.kind == .image ? project.style.imagePath : nil, into: drawable.texture, commandBuffer: cb)
             videoFramesDrawn += 1
         } else {
             renderer.encodeClear(Settings.previewSurround, into: drawable.texture, commandBuffer: cb)

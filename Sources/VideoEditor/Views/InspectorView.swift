@@ -12,9 +12,13 @@ struct InspectorView: View {
             // Title and tabs stay put; only what's under them scrolls.
             VStack(alignment: .leading, spacing: Theme.s5) {
                 PanelHeader(title: "Style")
-                if model.hasCursorData {
-                    PanelTabs(tabs: [EditorModel.StyleTab.general, .cursor], selected: $model.styleTab) { t in
-                        t == .general ? "General" : "Cursor"
+                if tabs.count > 1 {
+                    PanelTabs(tabs: tabs, selected: $model.styleTab) { t in
+                        switch t {
+                        case .general: "General"
+                        case .cursor: "Cursor"
+                        case .camera: "Camera"
+                        }
                     }
                 }
             }
@@ -27,10 +31,22 @@ struct InspectorView: View {
                     Button("Reset cursor style") { model.updateCursorLook { $0 = CursorLook() } }
                         .buttonStyle(QuietButtonStyle(fullWidth: true))
                 }
+            } else if model.hasCamera && model.styleTab == .camera {
+                PanelScaffold {
+                    CameraSection()
+                } footer: {
+                    Button("Reset camera style") { model.resetCameraLook() }
+                        .buttonStyle(QuietButtonStyle(fullWidth: true))
+                }
             } else {
                 general
             }
         }
+    }
+
+    /// General, plus Cursor for recordings made in the app and Camera for recordings with a camera.
+    private var tabs: [EditorModel.StyleTab] {
+        [.general] + (model.hasCursorData ? [.cursor] : []) + (model.hasCamera ? [.camera] : [])
     }
 
     private var general: some View {
@@ -49,24 +65,8 @@ struct InspectorView: View {
                 }
             }
             if !model.soundTracks.isEmpty { SoundSection() }
-            if let camera = model.project?.camera { cameraNote(camera) }
             Button("Reset style") { model.updateStyle { $0 = FrameStyle() } }
                 .buttonStyle(QuietButtonStyle(fullWidth: true))
-        }
-    }
-
-    // MARK: Camera (C2)
-
-    /// Until the bubble arrives (C3): says the camera was recorded, or that its file is missing.
-    private func cameraNote(_ camera: CameraRecording) -> some View {
-        PanelSection("Camera") {
-            HStack(alignment: .top, spacing: Theme.s2) {
-                Image(systemName: model.cameraFileURL == nil ? "video.slash" : "video")
-                    .font(.system(size: 12, weight: .light)).frame(width: 16).foregroundStyle(Theme.secondaryText)
-                PanelNote(model.cameraFileURL == nil
-                          ? "The camera's video is missing from this project, so it can't be shown."
-                          : "\(camera.deviceName) was recorded with this video. Its bubble arrives in the next update.")
-            }
         }
     }
 

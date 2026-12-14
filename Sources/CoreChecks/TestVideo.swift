@@ -68,3 +68,47 @@ enum TestVideo {
         await writer.finishWriting()
     }
 }
+
+extension TestVideo {
+    /// A made-up camera video for the bubble checks (C3). Top half: green on the left, blue on the right, so mirroring
+    /// shows. Bottom half: grey at brightness n×4 in frame n, so the brightness tells which moment is shown.
+    static func makeCamera(at url: URL, width: Int, height: Int, seconds: Int, fps: Int) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height,
+        ])
+        writer.add(input)
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+        for n in 0..<(seconds * fps) {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 1_000_000) }
+            var pb: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pb)
+            guard let pb else { continue }
+            CVPixelBufferLockBaseAddress(pb, [])
+            let base = CVPixelBufferGetBaseAddress(pb)!.assumingMemoryBound(to: UInt8.self)
+            let stride = CVPixelBufferGetBytesPerRow(pb)
+            for y in 0..<height {
+                let row = base + y * stride
+                for x in 0..<width {
+                    if y < height / 2 {
+                        let left = x < width / 2
+                        row[x * 4] = left ? 0 : 200; row[x * 4 + 1] = left ? 200 : 0; row[x * 4 + 2] = 40
+                    } else {
+                        let v = UInt8(min(n * 4, 255))
+                        row[x * 4] = v; row[x * 4 + 1] = v; row[x * 4 + 2] = v
+                    }
+                    row[x * 4 + 3] = 255
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(pb, [])
+            adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: CMTimeScale(fps)))
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+    }
+}

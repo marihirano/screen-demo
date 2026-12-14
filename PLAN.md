@@ -112,7 +112,7 @@ Loom-style recording: your face in a bubble and your voice over the screen. Mari
 
   **Try it:** record with the camera on, pause once, stop. The project should open with the camera file beside the recording.
 
-- **C3. Camera bubble in the editor**
+- **C3. Camera bubble in the editor** — **built 2026-12-14 on its own branch, for Mari to try**
   - A **Camera** tab in the Style panel (next to General / Cursor; only for recordings with a camera): shape (circle / rounded square), size, corner position, border, shadow, mirror, show / hide
   - Drag the bubble on the preview to move it; it snaps to the corners
   - The bubble stays put while the screen zooms (it sits above the zoom camera), and it works in 16:9, 1:1 and 9:16

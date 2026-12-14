@@ -15,12 +15,13 @@ extension Exporter {
         let w = output.width, h = output.height, fps = job.fps
         let duration = job.timeMap.outputDuration
         let attrs = EncoderSettings.pixelBuffers(for: output) as CFDictionary
-        func grab(_ feeder: FrameFeeder, _ t: Double) throws -> [UInt8]? {
+        func grab(_ feeder: FrameFeeder, _ camera: FrameFeeder?, _ t: Double) throws -> [UInt8]? {
             guard let frame = feeder.frame(atSource: job.sourceTime(forOutput: t), tolerance: 0.5 / fps) else { return nil }
+            let cam = job.cameraFrame(camera, outputTime: t)
             var pb: CVPixelBuffer?
             CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_32BGRA, attrs, &pb)
             guard let pb else { return nil }
-            try job.render(frame: frame, outputTime: t, into: pb).waitUntilCompleted()
+            try job.render(frame: frame, camera: cam, outputTime: t, into: pb).waitUntilCompleted()
             return Self.pixels(of: pb)
         }
         var pairs: [(a: [UInt8], b: [UInt8])] = []
@@ -32,9 +33,10 @@ extension Exporter {
             let range = CMTimeRange(start: CMTime(seconds: max(job.info.start, src - 1), preferredTimescale: 600),
                                     duration: CMTime(seconds: 1 + 1.5 / fps + 0.2, preferredTimescale: 600))
             let (reader, feeder) = try job.makeReader(timeRange: range)
-            defer { reader.cancelReading() }
-            guard let a = try grab(feeder, max(0, t)) else { continue }
-            let b = try grab(feeder, min(duration, max(0, t) + 1 / fps)) ?? a
+            let cameraReader = try job.makeCameraReader(timeRange: range)
+            defer { reader.cancelReading(); cameraReader?.0.cancelReading() }
+            guard let a = try grab(feeder, cameraReader?.1, max(0, t)) else { continue }
+            let b = try grab(feeder, cameraReader?.1, min(duration, max(0, t) + 1 / fps)) ?? a
             pairs.append((a, b))
         }
         guard !pairs.isEmpty else { throw ExportError.cannotRead("No frames were found.") }
@@ -57,9 +59,9 @@ extension Exporter {
     }
 
     /// Works out the GIF's size by drawing and encoding a few sample moments (takes a second or two).
-    public func estimateGIF(project: Project, sourceURL: URL) async throws -> GIFEstimate {
+    public func estimateGIF(project: Project, sourceURL: URL, cameraURL: URL? = nil) async throws -> GIFEstimate {
         var p = project; p.output.format = .gif
-        let job = try await makeJob(project: p, sourceURL: sourceURL)
+        let job = try await makeJob(project: p, sourceURL: sourceURL, cameraURL: cameraURL)
         return try await Task.detached(priority: .userInitiated) {
             let w = job.project.output.width, h = job.project.output.height
             let pairs = try self.sampleFrames(job)
@@ -95,7 +97,8 @@ extension Exporter {
             do { try file.write(contentsOf: data) } catch { writeError = error }
         }
         let (reader, feeder) = try job.makeReader()
-        defer { reader.cancelReading() }
+        let cameraReader = try job.makeCameraReader()
+        defer { reader.cancelReading(); cameraReader?.0.cancelReading() }
         guard feeder.hasFrames else { throw ExportError.cannotRead("No frames were found.") }
 
         var poolRef: CVPixelBufferPool?
@@ -123,7 +126,8 @@ extension Exporter {
                 var out: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out)
                 guard let out else { throw ExportError.cannotWrite("Couldn't prepare a frame.") }
-                inFlight.append((n, out, try job.render(frame: frame, outputTime: t, into: out)))
+                let cam = job.cameraFrame(cameraReader?.1, outputTime: t)
+                inFlight.append((n, out, try job.render(frame: frame, camera: cam, outputTime: t, into: out)))
                 if inFlight.count >= Settings.exportFramesInFlight { try finishOldest() }
                 if n % 4 == 0 {
                     let p = Double(n) / Double(frameCount)

@@ -13,16 +13,16 @@ func check(_ ok: Bool, _ what: String) {
 }
 let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("vet-checks-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-// VET_ONLY_CAMERA=1: only the camera checks (C2).
+// VET_ONLY_CAMERA=1: only the camera checks (C2 recording, C3 bubble).
 if ProcessInfo.processInfo.environment["VET_ONLY_CAMERA"] != nil {
     try await CameraChecks.run(tmp: tmp)
+    try await CameraBubbleChecks.run(tmp: tmp)
     print(failures == 0 ? "\nAll camera checks passed." : "\n\(failures) camera check(s) failed.")
     exit(failures == 0 ? 0 : 1)
 }
 // VET_ONLY_SOUND=1: only the sound checks (C1), which are quicker to rerun.
 if ProcessInfo.processInfo.environment["VET_ONLY_SOUND"] != nil {
     try await SoundChecks.run(tmp: tmp)
-try await CameraChecks.run(tmp: tmp)
     print(failures == 0 ? "\nAll sound checks passed." : "\n\(failures) sound check(s) failed.")
     exit(failures == 0 ? 0 : 1)
 }
@@ -301,7 +301,12 @@ do {
         let g = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         g.requestedTimeToleranceBefore = .zero; g.requestedTimeToleranceAfter = .zero
         let (img, _) = try await g.image(at: CMTime(seconds: t, preferredTimescale: 600))
-        return Double(NSBitmapImageRep(cgImage: img).colorAt(x: 960, y: 540)!.usingColorSpace(.sRGB)!.redComponent * 255)
+        // Averaged over an 11×11 patch: a single near-black pixel moves by several levels with the encoder's noise
+        // (this was the "13/6" quirk), while the next frame changes the whole patch.
+        let rep = NSBitmapImageRep(cgImage: img)
+        var sum = 0.0
+        for y in 535...545 { for x in 955...965 { sum += rep.colorAt(x: x, y: y)!.usingColorSpace(.sRGB)!.redComponent * 255 } }
+        return sum / 121
     }
     var rightFrames = true, report = ""
     for (outT, srcT) in [(0.05, 0.25), (0.3, 0.5), (0.45, 1.2), (0.7, 1.6)] {
@@ -874,6 +879,7 @@ do {
 
 try await SoundChecks.run(tmp: tmp)
 try await CameraChecks.run(tmp: tmp)
+try await CameraBubbleChecks.run(tmp: tmp)
 
 // Speed test, only when asked: VET_PERF=1 swift run -c release CoreChecks (makes a 4K, 30 s test recording).
 if ProcessInfo.processInfo.environment["VET_PERF"] != nil {
@@ -890,6 +896,17 @@ if ProcessInfo.processInfo.environment["VET_PERF"] != nil {
         try await Exporter().export(project: p, sourceURL: source, to: tmp.appendingPathComponent("perf.out")) { _ in }
         let secs = Date().timeIntervalSince(t0)
         print(String(format: "  %@: 30 s of 4K video exported in %.1f s (%.1f× real time)", label, secs, 30 / secs))
+    }
+    // The camera bubble (C3): the same 1080p60 MP4 with a 1080p camera beside it.
+    let cam = tmp.appendingPathComponent("perf-camera.mov")
+    try await TestVideo.makeCamera(at: cam, width: 1920, height: 1080, seconds: 30, fps: 30)
+    for withCamera in [false, true] {
+        var p = Project(source: info.sourceVideo)
+        p.camera = CameraRecording(width: 1920, height: 1080, duration: 30, deviceName: "Test")
+        t0 = Date()
+        try await Exporter().export(project: p, sourceURL: source, cameraURL: withCamera ? cam : nil, to: tmp.appendingPathComponent("perf-cam.mp4")) { _ in }
+        let secs = Date().timeIntervalSince(t0)
+        print(String(format: "  MP4 1080p60 %@: 30 s exported in %.1f s", withCamera ? "with a 1080p camera bubble" : "same project, no camera", secs))
     }
 }
 

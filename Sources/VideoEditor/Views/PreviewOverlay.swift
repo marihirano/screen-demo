@@ -11,14 +11,50 @@ struct PreviewOverlay: View {
             if let project = model.project {
                 if model.isCropMode {
                     CropHandles(content: viewRect(FrameLayout.contentRect(project: project, mode: .wholeFrame), in: geo.size))
+                } else if model.cameraFileURL != nil,
+                          let bubble = FrameLayout.cameraBubbleRect(project: project, center: model.cameraDragCenter) {
+                    CameraBubbleHandle(bubble: viewRect(bubble, in: geo.size), canvas: geo.size, round: project.cameraLook.shape == .circle)
                 }
             }
         }
+        .coordinateSpace(name: "previewOverlay")
     }
 
     /// Canvas fractions → points in the preview.
     private func viewRect(_ r: CGRect, in size: CGSize) -> CGRect {
         CGRect(x: r.minX * size.width, y: r.minY * size.height, width: r.width * size.width, height: r.height * size.height)
+    }
+}
+
+/// An invisible grip over the camera bubble (C3): drag it anywhere on the preview; on release it snaps to the
+/// nearest corner. The preview itself draws the bubble where it's being dragged.
+private struct CameraBubbleHandle: View {
+    @EnvironmentObject private var model: EditorModel
+    /// Where the bubble is in the preview, and the preview's size (points).
+    let bubble: CGRect
+    let canvas: CGSize
+    let round: Bool
+    @State private var startCenter: CGPoint?
+
+    var body: some View {
+        Group {
+            if round { Circle().fill(Color.white.opacity(0.001)) } else { Rectangle().fill(Color.white.opacity(0.001)) }
+        }
+        .frame(width: bubble.width, height: bubble.height)
+        .contentShape(round ? AnyShape(Circle()) : AnyShape(Rectangle()))
+        .position(x: bubble.midX, y: bubble.midY)
+        .onHover { inside in (inside ? NSCursor.openHand : NSCursor.arrow).set() }
+        .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("previewOverlay")).onChanged { g in
+            if startCenter == nil { startCenter = CGPoint(x: bubble.midX / canvas.width, y: bubble.midY / canvas.height) }
+            guard let s = startCenter, canvas.width > 0, canvas.height > 0 else { return }
+            NSCursor.closedHand.set()
+            model.dragCamera(to: CGPoint(x: s.x + g.translation.width / canvas.width, y: s.y + g.translation.height / canvas.height))
+        }.onEnded { _ in
+            startCenter = nil
+            model.dropCamera()
+            NSCursor.openHand.set()
+        })
+        .help("Drag the camera to another corner")
     }
 }
 
