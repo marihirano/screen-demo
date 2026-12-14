@@ -288,11 +288,10 @@ public enum Settings {
     /// Show the camera mirrored, like a mirror. The file itself is saved as the camera sees it; this is
     /// how the bubble is shown while recording and the default for the editor's bubble (C3).
     public static let defaultCameraMirror = true
-    /// The live bubble while recording: diameter (points), distance from the screen's bottom-left corner,
-    /// and its white ring.
+    /// The live bubble while recording: diameter (points) and distance from the screen's bottom-left corner.
+    /// No ring around it (Mari removed it, 2026-12-14).
     public static let cameraBubbleDiameter: Double = 168
     public static let cameraBubbleMargin: Double = 32
-    public static let cameraBubbleRingWidth: Double = 3
 
 }
 

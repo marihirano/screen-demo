@@ -2,8 +2,8 @@ import AppKit
 import AVFoundation
 import EditorCore
 
-/// The live camera bubble while recording (C2): a round, mirrored view of the camera with a thin white ring
-/// and a soft shadow, at the bottom-left of the recorded display. Drag it anywhere. It's this app's window,
+/// The live camera bubble while recording (C2): a round, mirrored view of the camera with a soft
+/// shadow and no ring (Mari, 2026-12-14), at the bottom-left of the recorded display. Drag it anywhere. It's this app's window,
 /// so it's left out of the screen recording; the editor draws the real bubble from the camera file (C3).
 @MainActor
 final class CameraBubble {
@@ -82,13 +82,6 @@ private final class BubbleView: NSView {
         }
         layer?.addSublayer(clip)
 
-        let ring = CAShapeLayer()
-        let w = CGFloat(Settings.cameraBubbleRingWidth)
-        ring.path = CGPath(ellipseIn: circle.insetBy(dx: w / 2, dy: w / 2), transform: nil)
-        ring.fillColor = nil
-        ring.strokeColor = NSColor(white: 1, alpha: 0.9).cgColor
-        ring.lineWidth = w
-        layer?.addSublayer(ring)
         toolTip = "Drag to move. Only you see this bubble; the editor adds the camera to the video."
     }
 
