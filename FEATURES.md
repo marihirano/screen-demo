@@ -87,7 +87,7 @@ Loom-style: your face in a bubble and your voice over the screen. Milestones C1â
 - Camera: layouts, animated layout transitions
 - Audio: volume for each track
 - Privacy: blur sensitive information, spotlight
-- Sharing: shareable links, private links
+- Sharing: shareable links, private links (approach chosen 2026-12-14: our own simple link page, see PLAN.md â€º Later)
 - Roadmap: MCP server, annotations
 
 ## Maybe (6)

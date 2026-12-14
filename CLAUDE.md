@@ -121,6 +121,7 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-14** — **Share links, when built, will be our own simple link page (Mari, option 2 of 3).** The app uploads the exported MP4 to cloud storage (likely Cloudflare) and copies a link to a small page of our own that plays it; delete links; optional password/expiry. Still Future, after phase 3 at the earliest; about 1–2 milestones. Not a full Loom-style service (no upload while recording, view counts, comments or accounts), and not just a Drive/Dropbox link. *Why:* Loom's "stop, copy link" feel at a fraction of the work.
 - **2026-12-09** — **Camera and voice move to Now as phase 3 (Mari):** record the webcam (`rec-webcam`), record the microphone and system sound (`rec-audio`) and the webcam bubble (`cam-bubble`), set to Now on the triage page. Milestones C1 Sound, C2 Camera recording, C3 Bubble in the editor, C4 Tuning in PLAN.md. Claude's calls: the camera is its own file and the bubble is drawn by the renderer (editable after recording); the bubble stays put during zooms; Loom's share links stay out. Layouts, transitions, per-track volume stay Future. *Why:* Mari wants Loom-style recording.
 - **2026-11-17** — **"No background" built, with black bars (Mari).** Background › **None** (`BackgroundKind.none`, `FrameStyle.drawsFrame`): padding, corners and shadow are ignored (their values are kept for when another background is picked), black fills any leftover space, and the Style panel hides Frame and Shadow and shows a one-line note. Claude's calls: None is the last of the five choices; choice buttons now let their padding shrink so five fit the panel. *Why:* Mari picked black bars over cropping to fill.
 - **2026-11-17** — **"No background" added to FEATURES.md (Mari):** a "None" background choice where the recording fills the whole picture (no padding, corners or shadow). Not built yet; open question on mismatched shapes (crop to fill or black bars). Not the see-through export. *Why:* Mari's request.
@@ -215,6 +216,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-14** — Estimated share links (3 options); Mari chose option 2; added to PLAN.md › Later. Nothing built. Committed; not pushed.
 - **2026-12-09** — Estimated and planned camera and voice (phase 3, C1–C4); moved three features to Now on the triage page; PLAN.md, FEATURES.md updated. Nothing built. Committed; not pushed.
 - **2026-11-17** — Built the "None" background (black bars). New checks (layout, save/reopen, 9:16 export pixels) and all checks pass; app rebuilt; Style panel snapshot checked. Not tried by Mari yet. Committed; not pushed.
 - **2026-11-17** — Explained a "no background" option; added it to FEATURES.md (not built). Committed; not pushed.

@@ -126,6 +126,17 @@ Loom-style recording: your face in a bubble and your voice over the screen. Mari
 
 **Open questions for Mari** (Claude's defaults in brackets): system sound on or off by default [off, to avoid notification pings]; bubble default [circle, bottom-left, about 20% of the picture's shorter side]; mirror the camera [on, like a mirror]; a mockup of the recording card with the camera and microphone choices, before C2.
 
+## Later: share links (Future, approach chosen 2026-12-14)
+
+Not scheduled; after phase 3 at the earliest. Mari chose **option 2, our own simple link page** (about 1–2 milestones):
+- After an export, "Copy link" uploads the MP4 to cloud storage (likely Cloudflare, which Mari already uses) and copies a link like `yourdomain/v/abc123`
+- A small web page of our own plays the video at that link
+- A list of shared videos in the app, with "Delete link"
+- Private links (password or expiry date) as a small add-on
+- Mari creates the cloud account; Claude wires it up. A few dollars a month at personal scale
+
+Not included: uploading while recording, view counts, comments, team accounts (a full Loom-style service).
+
 ## Next step
 
 The MVP, light mode and video shape are done. **P1 Capture is signed off (2026-11-14)** after Mari's real recordings and two feedback rounds. **P2 Cursor is signed off (2026-11-14).** **P3 Tuning is signed off (2026-11-16), so phase 2 is done.** Next: re-run the edge-case QA on the finished app (report on branch `claude/qa-edge-cases-7a3ac3`) and fix everything it finds. Then phase 3, camera and voice (C1–C4 above), starting with C1 Sound.
