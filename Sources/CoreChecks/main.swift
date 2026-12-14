@@ -4,6 +4,7 @@ import EditorCore
 import Foundation
 
 // Plain-program checks for the core. Run: swift run CoreChecks
+setvbuf(stdout, nil, _IOLBF, 0)   // line by line, so a crash doesn't swallow the last results
 if try await DebugDump.run() { exit(0) }
 var failures = 0
 func check(_ ok: Bool, _ what: String) {
@@ -12,6 +13,12 @@ func check(_ ok: Bool, _ what: String) {
 }
 let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("vet-checks-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+// VET_ONLY_SOUND=1: only the sound checks (C1), which are quicker to rerun.
+if ProcessInfo.processInfo.environment["VET_ONLY_SOUND"] != nil {
+    try await SoundChecks.run(tmp: tmp)
+    print(failures == 0 ? "\nAll sound checks passed." : "\n\(failures) sound check(s) failed.")
+    exit(failures == 0 ? 0 : 1)
+}
 
 print("Project file")
 do {
@@ -231,7 +238,7 @@ do {
     let frames = try await video[0].load(.nominalFrameRate)
     check(size == CGSize(width: 1920, height: 1080), "MP4 is 1920×1080")
     check(abs(duration - 2) < 0.05, "MP4 is 2 seconds long (\(duration))")
-    check(audio.isEmpty, "MP4 is silent")
+    check(audio.isEmpty, "MP4 of a video without sound is silent")
     check(exporter.usedHardwareEncoder, "hardware encoder used")
     print(String(format: "  info took %.2fs, %.0f fps, file: %@", Date().timeIntervalSince(start), frames, out.path))
 
@@ -857,6 +864,8 @@ do {
         fx.cursorLook.style = .dot; _ = try await frameAt(fx, "dot")
     }
 }
+
+try await SoundChecks.run(tmp: tmp)
 
 // Speed test, only when asked: VET_PERF=1 swift run -c release CoreChecks (makes a 4K, 30 s test recording).
 if ProcessInfo.processInfo.environment["VET_PERF"] != nil {

@@ -147,7 +147,8 @@ public struct Timeline: Codable, Equatable, Sendable {
     /// removes that part from the video.
     public var clips: [Clip] = []
     public var zooms: [ZoomSegment] = []
-    /// Room for sound later. v1 is silent.
+    /// Names and mute switches of the recording's sound tracks (C1), matched to the file's audio tracks
+    /// by `index`. A track with no entry plays (imported videos and older projects have none).
     public var audioTracks: [AudioTrack] = []
 
     /// Only read from files saved by the first M3 build, which stored a trim, cuts and
@@ -231,9 +232,6 @@ public struct ZoomSegment: Codable, Equatable, Sendable {
     }
 }
 
-public struct AudioTrack: Codable, Equatable, Sendable {
-    public var name: String
-}
 
 /// Part of the recording to keep, in source pixels from the top-left.
 public struct CropRect: Codable, Equatable, Sendable {

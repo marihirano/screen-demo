@@ -134,7 +134,7 @@ struct TimelineView: View {
                 let gap = clips.count > 1 ? Settings.timelineClipGap / 2 : 0
                 let left = x(starts.indices.contains(i) ? starts[i] : 0) + (i > 0 ? gap : 0)
                 let right = x((starts.indices.contains(i) ? starts[i] : 0) + c.outputDuration) - (i < clips.count - 1 ? gap : 0)
-                ClipBar(clip: c, selected: model.selectedClip == i)
+                ClipBar(clip: c, selected: model.selectedClip == i, wave: model.soundWave, timeline: model.project?.timeline)
                     .frame(width: max(right - left, 2), height: trackH)
                     .offset(x: left, y: clipTop)
             }
@@ -315,12 +315,20 @@ struct TimelineView: View {
 private struct ClipBar: View {
     let clip: Clip
     let selected: Bool
+    /// The sound wave drawn inside the bar (C1), behind the label.
+    var wave: SoundWave? = nil
+    var timeline: Timeline? = nil
 
     var body: some View {
         GeometryReader { geo in
             RoundedRectangle(cornerRadius: Theme.radius)
                 .fill(selected ? Theme.clipBarSelected : Theme.clipBar)
                 .innerShadow(radius: Theme.radius, color: Theme.barInnerShadow, y: 7, blur: 20)
+                .overlay {
+                    if let wave, wave.trackCount > 0 {
+                        ClipWaveform(wave: wave, from: clip.start, to: clip.end, muted: { timeline?.isMuted($0) ?? false })
+                    }
+                }
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.clipSelected, lineWidth: selected ? Settings.timelineSelectionRingWidth : 0))
                 .overlay(alignment: .leading) {
                     if geo.size.width > 56 {

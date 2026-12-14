@@ -93,7 +93,7 @@ Loom-style recording: your face in a bubble and your voice over the screen. Mari
 
 **How it fits the app:** the camera is recorded as its own video file next to the screen recording, not burned into it. The bubble is drawn by the same renderer as the frame and cursor, so it can still be moved, resized or hidden after recording, and it follows cuts and speed for free. Sound is recorded as tracks in the screen recording's file.
 
-- **C1. Sound** (the biggest piece; the app has no sound anywhere yet)
+- **C1. Sound** (the biggest piece; the app has no sound anywhere yet) — **built 2026-12-14 on branch `claude/c1-sound-3e55f5`, for Mari to try**
   - Record the microphone and, optionally, Mac system sound, in sync with the screen, with pauses cut out of both
   - Imported videos that already have sound now play and export with it too
   - Sound in the preview, also while skimming the timeline (muted while skimming, Claude's call)

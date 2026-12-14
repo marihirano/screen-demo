@@ -2,7 +2,39 @@ import AVFoundation
 
 /// Makes a small moving-colour test video, so checks don't need a real recording.
 enum TestVideo {
-    static func make(at url: URL, width: Int, height: Int, seconds: Int, fps: Int) async throws {
+    /// `sound`, if given, gives the sound's value (-1 to 1) at each moment (seconds); the video then gets a
+    /// mono 48 kHz sound track (plain PCM, so no encoder delay). Picture and sound are written separately, then joined.
+    static func make(at url: URL, width: Int, height: Int, seconds: Int, fps: Int,
+                     sound: ((Double) -> Double)? = nil) async throws {
+        guard let sound else { return try await makePicture(at: url, width: width, height: height, seconds: seconds, fps: fps) }
+        let dir = url.deletingLastPathComponent()
+        let picture = dir.appendingPathComponent("picture-\(UUID().uuidString).mov")
+        let wav = dir.appendingPathComponent("sound-\(UUID().uuidString).caf")
+        try await makePicture(at: picture, width: width, height: height, seconds: seconds, fps: fps)
+        let rate = 48_000.0
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false)!
+        let file = try AVAudioFile(forWriting: wav, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+        ], commonFormat: .pcmFormatFloat32, interleaved: false)
+        let count = AVAudioFrameCount(Double(seconds) * rate)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count)!
+        buffer.frameLength = count
+        for i in 0..<Int(count) { buffer.floatChannelData![0][i] = Float(sound(Double(i) / rate)) }
+        try file.write(from: buffer)
+
+        let comp = AVMutableComposition()
+        let p = AVURLAsset(url: picture), a = AVURLAsset(url: wav)
+        let pv = try await p.loadTracks(withMediaType: .video)[0], at = try await a.loadTracks(withMediaType: .audio)[0]
+        let full = CMTimeRange(start: .zero, duration: CMTime(value: CMTimeValue(seconds), timescale: 1))
+        try comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)!.insertTimeRange(full, of: pv, at: .zero)
+        try comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)!.insertTimeRange(full, of: at, at: .zero)
+        let export = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetPassthrough)!
+        try? FileManager.default.removeItem(at: url)
+        try await export.export(to: url, as: .mov)
+    }
+
+    static func makePicture(at url: URL, width: Int, height: Int, seconds: Int, fps: Int) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,

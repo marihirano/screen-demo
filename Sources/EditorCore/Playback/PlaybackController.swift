@@ -1,7 +1,7 @@
 import AVFoundation
 import Combine
 
-/// Plays the source video silently and hands out decoded frames for the preview to draw.
+/// Plays the source video with its sound (C1) and hands out decoded frames for the preview to draw.
 ///
 /// Follows the timeline's TimeMap while playing: starts at the first clip, jumps over deleted parts,
 /// changes speed for sped-up parts and stops after the last clip, so the preview
@@ -21,8 +21,15 @@ public final class PlaybackController: ObservableObject {
 
     /// How the edits map the recording onto the finished video. Set by the editor on every edit.
     public var timeMap: TimeMap? {
-        didSet { if oldValue?.pieces != timeMap?.pieces { installBoundaries(); if isPlaying { followTimeline() } } }
+        didSet { if oldValue?.pieces != timeMap?.pieces { installBoundaries(); updateSound(); if isPlaying { followTimeline() } } }
     }
+
+    /// The timeline's sound settings (which tracks are muted). Set by the editor on every edit.
+    public var soundTimeline = Timeline() {
+        didSet { if oldValue.audioTracks != soundTimeline.audioTracks { updateSound() } }
+    }
+    /// The recording's sound tracks, once loaded.
+    private var audioTracks: [AVAssetTrack] = []
 
     public let player = AVPlayer()
     private var videoOutput: AVPlayerItemVideoOutput?
@@ -35,7 +42,6 @@ public final class PlaybackController: ObservableObject {
     public private(set) var displayClock: Double = 0
 
     public init() {
-        player.isMuted = true                 // no sound in v1
         player.actionAtItemEnd = .pause
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
@@ -60,7 +66,16 @@ public final class PlaybackController: ObservableObject {
     // MARK: Loading and transport
 
     public func load(_ info: VideoInfo) {
-        let item = AVPlayerItem(asset: AVURLAsset(url: info.url))
+        let asset = AVURLAsset(url: info.url)
+        let item = AVPlayerItem(asset: asset)
+        item.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm   // sped-up clips keep the voice's pitch
+        audioTracks = []
+        Task { [weak self] in
+            let tracks = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
+            guard let self, self.player.currentItem === item else { return }
+            self.audioTracks = tracks
+            self.updateSound()
+        }
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: VideoInfo.decodeSettings)
         item.add(output)
         videoOutput = output
@@ -129,6 +144,13 @@ public final class PlaybackController: ObservableObject {
         if currentTime < piece.source.start - 0.001 { seek(to: piece.source.start) }
         let rate = Float(piece.rate)
         if player.rate != rate { player.rate = rate }
+    }
+
+    /// Volumes for the current edits: silent in deleted parts, short fades at jumps, muted tracks off.
+    private func updateSound() {
+        guard let item = player.currentItem, !audioTracks.isEmpty, duration > 0 else { return }
+        let map = timeMap ?? TimeMap(timeline: Timeline(), sourceDuration: duration)
+        item.audioMix = SoundMix.playbackMix(tracks: audioTracks, timeline: soundTimeline, map: map)
     }
 
     /// Exact-time callbacks at the end of every kept piece, so cuts are jumped over promptly

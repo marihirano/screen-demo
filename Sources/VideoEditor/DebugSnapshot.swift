@@ -70,6 +70,18 @@ enum DebugSnapshot {
                 w.contentView = host; w.orderBack(nil)
                 cursorView = host
             }
+            // VET_SNAPSHOT_SOUND=1 draws the Style panel's General tab on its own, tall enough to show the Sound
+            // section (`…-style.png`); VET_SNAPSHOT_SOUND=muted mutes the first track first.
+            var styleView: NSView?
+            if let sound = env["VET_SNAPSHOT_SOUND"] {
+                if sound == "muted" { model.setMuted(true, track: 0) }
+                model.styleTab = .general
+                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 980)
+                    .background(Theme.panelFill).environmentObject(model))
+                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: Theme.panelWidth, height: 980), styleMask: .borderless, backing: .buffered, defer: false)
+                w.contentView = host; w.orderBack(nil)
+                styleView = host
+            }
             let busy = env["VET_SNAPSHOT_ZOOM"] != nil || env["VET_SNAPSHOT_CROP"] != nil || env["VET_SNAPSHOT_EXPORT"] != nil || env["VET_SNAPSHOT_RECORD"] != nil
             if !busy { model.playback.play() }
             DispatchQueue.main.asyncAfter(deadline: .now() + (env["VET_SNAPSHOT_EXPORT"] != nil || env["VET_SNAPSHOT_RECORD"] != nil ? 5 : 1)) {
@@ -86,6 +98,10 @@ enum DebugSnapshot {
                     v.cacheDisplay(in: v.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + "-cursor.png"))
                 }
+                if let v = styleView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                    v.cacheDisplay(in: v.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + "-style.png"))
+                }
                 if let v = panelView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                     v.cacheDisplay(in: v.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + "-panel.png"))
@@ -99,7 +115,7 @@ enum DebugSnapshot {
                 }
                 let win = NSApp.windows.first(where: { $0.isVisible && !$0.isSheet })
                 let radius: Any = (win?.responds(to: Selector(("_cornerRadius"))) ?? false) ? (win?.value(forKey: "_cornerRadius") ?? "nil") : "n/a"
-                let line = "radius=\(radius) tbstyle=\(win?.toolbarStyle.rawValue ?? -1) toolbar=\(String(describing: win?.toolbar.map { $0.items.count })) style=\(String(describing: win?.styleMask.rawValue)) shape=\(model.project?.output.shape.rawValue ?? "-") zooms=\(model.zooms.count) crop=\(String(describing: model.project?.crop)) project=\(model.project != nil) playing=\(model.playback.isPlaying) time=\(model.playback.currentTime) videoFramesDrawn=\(model.drawer?.videoFramesDrawn ?? -1)\n"
+                let line = "radius=\(radius) tbstyle=\(win?.toolbarStyle.rawValue ?? -1) toolbar=\(String(describing: win?.toolbar.map { $0.items.count })) style=\(String(describing: win?.styleMask.rawValue)) shape=\(model.project?.output.shape.rawValue ?? "-") zooms=\(model.zooms.count) crop=\(String(describing: model.project?.crop)) project=\(model.project != nil) playing=\(model.playback.isPlaying) soundTracks=\(model.soundWave.trackCount) muted=\(model.project?.timeline.audioTracks.filter(\.muted).count ?? 0) time=\(model.playback.currentTime) videoFramesDrawn=\(model.drawer?.videoFramesDrawn ?? -1)\n"
                 try? line.write(toFile: path + ".txt", atomically: true, encoding: .utf8)
                 exit(0)   // quit without the save prompt (the snapshot may have made edits)
             }

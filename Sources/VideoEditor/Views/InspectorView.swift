@@ -48,6 +48,7 @@ struct InspectorView: View {
                     slider("Distance", value: \.shadowOffset, range: Settings.shadowOffsetRange, unit: " px")
                 }
             }
+            if !model.soundTracks.isEmpty { SoundSection() }
             Button("Reset style") { model.updateStyle { $0 = FrameStyle() } }
                 .buttonStyle(QuietButtonStyle(fullWidth: true))
         }

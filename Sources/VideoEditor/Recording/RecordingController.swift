@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import EditorCore
 import ScreenCaptureKit
 import SwiftUI
@@ -29,6 +30,16 @@ final class RecordingController: ObservableObject {
     @Published var area: (display: CGDirectDisplayID, rect: CGRect)?
     @Published var hideDesktopIcons: Bool = UserDefaults.standard.object(forKey: "hideDesktopIcons") as? Bool ?? Settings.defaultHideDesktopIcons {
         didSet { UserDefaults.standard.set(hideDesktopIcons, forKey: "hideDesktopIcons") }
+    }
+    /// Sound (C1), on the area card; remembered between takes.
+    @Published var recordMicrophone: Bool = UserDefaults.standard.object(forKey: "recordMicrophone") as? Bool ?? Settings.defaultRecordMicrophone {
+        didSet {
+            UserDefaults.standard.set(recordMicrophone, forKey: "recordMicrophone")
+            if recordMicrophone && MicrophonePermission.notAsked { Task { _ = await MicrophonePermission.request() } }
+        }
+    }
+    @Published var recordSystemSound: Bool = UserDefaults.standard.object(forKey: "recordSystemSound") as? Bool ?? Settings.defaultRecordSystemSound {
+        didSet { UserDefaults.standard.set(recordSystemSound, forKey: "recordSystemSound") }
     }
     @Published private(set) var displays: [DisplayChoice] = []
     @Published private(set) var windows: [WindowChoice] = []
@@ -61,8 +72,13 @@ final class RecordingController: ObservableObject {
     func showSetup() {
         guard !isBusy else { return }
         refreshPermission()
-        if hasPermission { pickArea(); return }
-        setupShown = true
+        guard hasPermission else { setupShown = true; return }
+        // The microphone question comes first (only the very first time), so it doesn't land on the countdown.
+        if recordMicrophone && MicrophonePermission.notAsked && !debugAssumePermission {
+            Task { _ = await MicrophonePermission.request(); pickArea() }
+            return
+        }
+        pickArea()
     }
 
     func refreshPermission() { hasPermission = ScreenRecordingPermission.isGranted || debugAssumePermission }
@@ -221,7 +237,9 @@ final class RecordingController: ObservableObject {
             do {
                 // Getting the stream ready runs during the countdown (the overlay and control are this app's, so not recorded).
                 let prep = try await recorder.prepare(target: target, hideDesktopIcons: self?.hideDesktopIcons ?? true,
-                                                      excludingWindowsOf: getpid(), name: name)
+                                                      excludingWindowsOf: getpid(), name: name,
+                                                      microphone: self?.recordMicrophone ?? false,
+                                                      systemSound: self?.recordSystemSound ?? false)
                 countdown: for n in stride(from: seconds, to: 0, by: -1) {
                     self?.phase = .countdown(n); overlay.set(n)
                     for _ in 0..<20 {                                   // 1 s in small steps, so Skip is instant
@@ -304,7 +322,7 @@ final class RecordingController: ObservableObject {
             do {
                 let duration = try await recorder.stop()
                 log?.finish(at: duration)
-                let package = try await saveProject(video: recorder.fileURL)
+                let package = try await saveProject(video: recorder.fileURL, sound: recorder.soundTracks)
                 await EditorModel.shared.openProject(package)
                 EditorModel.shared.isFreshRecording = true
                 cleanUp()   // after opening, so the window comes forward already showing the recording
@@ -314,10 +332,13 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    private func saveProject(video: URL) async throws -> URL {
+    private func saveProject(video: URL, sound: [AudioTrack.Kind]) async throws -> URL {
         let info = try await VideoInfo.load(video)
         var project = Project(source: info.sourceVideo)
         project.cursor = log?.track ?? CursorTrack()
+        // Name the sound tracks, if the file has the ones asked for (a source that sent nothing leaves no track).
+        let inFile = (try? await AVURLAsset(url: video).loadTracks(withMediaType: .audio).count) ?? 0
+        if inFile == sound.count { project.timeline.audioTracks = sound.enumerated().map { AudioTrack(index: $0, kind: $1) } }
         let package = video.deletingPathExtension().appendingPathExtension(Settings.projectExtension)
         try ProjectStore.save(project, sourceURL: video, to: package)
         return package

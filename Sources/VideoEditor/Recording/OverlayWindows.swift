@@ -272,6 +272,8 @@ private struct AreaCard: View {
             }
             .padding(.vertical, Theme.s3)
             Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            SoundChoices(recorder: RecordingController.shared)
+            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
             Button(action: record) {
                 HStack(spacing: Theme.s3) {
                     Image(systemName: "video.fill").font(.system(size: 15))
@@ -320,5 +322,37 @@ private struct AreaCard: View {
             .frame(width: 76).padding(.vertical, Theme.s1 + 1)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Color.white.opacity(field == focus ? 0.14 : 0.07)))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Color(nsColor: .controlAccentColor), lineWidth: field == focus ? 1.5 : 0))
+    }
+}
+
+/// The area card's sound switches (C1): microphone and the Mac's own sound, each on or off, remembered.
+/// A stand-in until Mari's camera and microphone card (before C2).
+private struct SoundChoices: View {
+    @ObservedObject var recorder: RecordingController
+
+    var body: some View {
+        HStack(spacing: 0) {
+            choice("Microphone", on: "mic.fill", off: "mic.slash", isOn: $recorder.recordMicrophone,
+                   help: "Record your voice from the Mac's microphone")
+            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 20)
+            choice("Mac sound", on: "speaker.wave.2.fill", off: "speaker.slash", isOn: $recorder.recordSystemSound,
+                   help: "Record what the Mac plays (videos, apps), but not this app")
+        }
+    }
+
+    private func choice(_ title: String, on: String, off: String, isOn: Binding<Bool>, help: String) -> some View {
+        Button { isOn.wrappedValue.toggle() } label: {
+            HStack(spacing: Theme.s2) {
+                Image(systemName: isOn.wrappedValue ? on : off).font(.system(size: 13)).frame(width: 18)
+                Text(title).font(Theme.fontCallout)
+            }
+            .opacity(isOn.wrappedValue ? 1 : 0.45)
+            .frame(maxWidth: .infinity).padding(.vertical, Theme.s3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help + (isOn.wrappedValue ? " (on)" : " (off)"))
+        .accessibilityLabel(title)
+        .accessibilityValue(isOn.wrappedValue ? "On" : "Off")
     }
 }

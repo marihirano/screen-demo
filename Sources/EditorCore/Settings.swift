@@ -257,6 +257,25 @@ public enum Settings {
     /// Pixels per side of each cursor picture the app draws (bigger = sharper when the cursor is huge).
     public static let cursorArtCellPixels = 512
 
+    // MARK: Sound (phase 3, C1) — Claude's calls, for Mari to review
+    /// Record the microphone by default (the person can switch it off on the area card).
+    public static let defaultRecordMicrophone = true
+    /// Record the Mac's own sound by default: off, so notification pings don't end up in the video.
+    public static let defaultRecordSystemSound = false
+    /// Sound is recorded and exported at this rate (samples per second).
+    public static let soundSampleRate = 48_000
+    /// MP4 export: AAC stereo at this bit rate.
+    public static let exportAudioBitRate = 192_000
+    /// Recording: AAC bit rate per channel.
+    public static let recordingAudioBitRatePerChannel = 96_000
+    /// A short fade out and in where a deleted part is skipped, so the jump doesn't click (seconds).
+    public static let soundCutFadeSeconds = 0.015
+    /// The sound wave in the clip bars: peaks per second of recording, and its look.
+    public static let soundWavePeaksPerSecond = 50
+    /// Height of the wave as a share of the clip bar's height (the loudest moment reaches this).
+    public static let soundWaveHeight = 0.62
+    public static let soundWaveOpacity = 0.32
+
 }
 
 public struct GradientPreset: Sendable {

@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// Renders the project frame by frame through the shared FrameRenderer and writes an MP4
-/// (Apple-silicon hardware encoder) or a GIF. Silent: no audio track in v1.
+/// (Apple-silicon hardware encoder, with the edited sound as AAC, C1) or a GIF (always silent).
 public final class Exporter: @unchecked Sendable {
 
     public enum ExportError: LocalizedError {
@@ -38,7 +38,11 @@ public final class Exporter: @unchecked Sendable {
         let info = try await VideoInfo.load(sourceURL)
         let asset = AVURLAsset(url: sourceURL)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw VideoInfo.LoadError.noVideoTrack }
-        return try RenderJob(project: Self.effective(project), info: info, asset: asset, track: track)
+        let job = try RenderJob(project: Self.effective(project), info: info, asset: asset, track: track)
+        if job.project.output.format == .mp4 {
+            job.sound = try await SoundMix.exportComposition(asset: asset, timeline: project.timeline, map: job.timeMap, offset: info.start)
+        }
+        return job
     }
 
     /// Exports (MP4 or GIF, as the project's output says) and reports progress (0–1) on the main
@@ -74,10 +78,13 @@ public final class Exporter: @unchecked Sendable {
                                                            sourcePixelBufferAttributes: EncoderSettings.pixelBuffers(for: output))
         guard writer.canAdd(input) else { throw ExportError.cannotWrite("The encoder refused the settings.") }
         writer.add(input)
+        let sound = try job.sound.map { try SoundFeeder(composition: $0.0, mix: $0.1, length: job.timeMap.outputDuration, writer: writer) }
         guard writer.startWriting() else { throw ExportError.cannotWrite(writer.error?.localizedDescription ?? "") }
         writer.startSession(atSourceTime: .zero)
 
+        sound?.start(isCancelled: { [weak self] in self?.isCancelled ?? true })
         func fail(_ error: Error) -> Error {
+            sound?.cancel()
             reader.cancelReading(); writer.cancelWriting()
             try? FileManager.default.removeItem(at: outputURL)
             return error
@@ -121,6 +128,8 @@ public final class Exporter: @unchecked Sendable {
         } catch { throw fail(error) }
 
         input.markAsFinished()
+        sound?.waitUntilDone()
+        if isCancelled { throw fail(CancellationError()) }
         writer.endSession(atSourceTime: CMTime(value: CMTimeValue(frameCount), timescale: timescale))
         reader.cancelReading()
         let done = DispatchSemaphore(value: 0)
@@ -129,4 +138,48 @@ public final class Exporter: @unchecked Sendable {
         if writer.status != .completed { throw ExportError.cannotWrite(writer.error?.localizedDescription ?? "") }
         DispatchQueue.main.async { progress(1) }
     }
+}
+
+/// Feeds the edited sound to the MP4 writer on its own queue while the video frames are drawn.
+final class SoundFeeder: @unchecked Sendable {
+    private let reader: AVAssetReader
+    private let output: AVAssetReaderAudioMixOutput
+    let input: AVAssetWriterInput
+    private let queue = DispatchQueue(label: "video-editor.export-sound")
+    private let done = DispatchGroup()
+
+    init(composition: AVComposition, mix: AVAudioMix, length: Double, writer: AVAssetWriter) throws {
+        do { reader = try AVAssetReader(asset: composition) } catch { throw Exporter.ExportError.cannotRead(error.localizedDescription) }
+        output = AVAssetReaderAudioMixOutput(audioTracks: composition.tracks(withMediaType: .audio), audioSettings: SoundMix.pcmSettings)
+        output.audioMix = mix
+        output.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm
+        output.alwaysCopiesSampleData = false
+        reader.add(output)
+        // Exactly as long as the video (the sound track can run a little longer or shorter).
+        reader.timeRange = CMTimeRange(start: .zero, duration: SoundMix.time(length))
+        input = AVAssetWriterInput(mediaType: .audio, outputSettings: SoundMix.aacSettings)
+        input.expectsMediaDataInRealTime = false
+        guard writer.canAdd(input) else { throw Exporter.ExportError.cannotWrite("The sound encoder refused the settings.") }
+        writer.add(input)
+    }
+
+    /// Call after the writer has started.
+    func start(isCancelled: @escaping @Sendable () -> Bool) {
+        guard reader.startReading() else { input.markAsFinished(); return }
+        done.enter()
+        var finished = false
+        input.requestMediaDataWhenReady(on: queue) { [self] in
+            guard !finished else { return }
+            while input.isReadyForMoreMediaData {
+                if isCancelled() { finish(); return }
+                guard let buffer = output.copyNextSampleBuffer() else { finish(); return }
+                if !input.append(buffer) { finish(); return }
+            }
+            func finish() { finished = true; input.markAsFinished(); done.leave() }
+        }
+    }
+
+    func waitUntilDone() { done.wait() }
+
+    func cancel() { reader.cancelReading() }
 }

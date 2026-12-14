@@ -9,6 +9,9 @@ public struct CaptureClock: Equatable, Sendable {
     public private(set) var pausedTotal: Double = 0
     /// Host time the current pause began, if paused.
     public private(set) var pausedAt: Double?
+    /// Every finished pause (host times), so sound stamped just before a pause but delivered after it
+    /// still lands in the right place (C1).
+    public private(set) var pauses: [ClosedRange<Double>] = []
 
     public init() {}
 
@@ -23,6 +26,7 @@ public struct CaptureClock: Equatable, Sendable {
     public mutating func resume(at hostTime: Double) {
         guard let p = pausedAt else { return }
         pausedTotal += max(hostTime - p, 0)
+        if hostTime > p { pauses.append(p...hostTime) }
         pausedAt = nil
     }
 
@@ -30,6 +34,20 @@ public struct CaptureClock: Equatable, Sendable {
     public func videoTime(_ hostTime: Double) -> Double? {
         guard let start, pausedAt == nil else { return nil }
         return max(hostTime - start - pausedTotal, 0)
+    }
+
+    /// For a sample stamped at `hostTime` (sound, which can arrive late): how much paused time comes before it,
+    /// so its place in the video is `hostTime - start - that`. Nil before the first frame or inside a pause,
+    /// so paused sound is cut exactly like paused video.
+    public func pausedBefore(_ hostTime: Double) -> Double? {
+        guard let start, hostTime >= start else { return nil }
+        if let p = pausedAt, hostTime >= p { return nil }
+        var total = 0.0
+        for r in pauses {
+            if r.contains(hostTime) { return nil }
+            if r.upperBound <= hostTime { total += r.upperBound - r.lowerBound }
+        }
+        return total
     }
 
     /// Length of the recording so far (for the timer), counting up to `hostTime`.

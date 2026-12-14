@@ -34,6 +34,8 @@ final class RenderJob {
     let track: AVAssetTrack
     let renderer: FrameRenderer
     let timeMap: TimeMap
+    /// The edited sound for an MP4 (nil = silent).
+    var sound: (AVComposition, AVAudioMix)?
 
     init(project: Project, info: VideoInfo, asset: AVAsset, track: AVAssetTrack) throws {
         guard let context = MetalContext.shared else { throw Exporter.ExportError.noGPU }

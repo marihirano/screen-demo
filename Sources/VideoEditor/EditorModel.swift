@@ -11,8 +11,11 @@ final class EditorModel: ObservableObject {
         didSet {
             drawer?.project = project
             playback.timeMap = timeMap   // playback only reacts if the kept parts changed
+            playback.soundTimeline = project?.timeline ?? Timeline()
         }
     }
+    /// How loud each sound track is over time (for the wave in the clip bars); empty for a silent video.
+    @Published private(set) var soundWave = SoundWave(peaksPerSecond: Settings.soundWavePeaksPerSecond, tracks: [])
     @Published private(set) var sourceURL: URL?
     @Published private(set) var projectURL: URL?
     /// Length of the open recording, in seconds.
@@ -97,6 +100,19 @@ final class EditorModel: ObservableObject {
 
     func updateCursorLook(_ change: (inout CursorLook) -> Void) {
         edit(group: "cursorLook") { change(&$0.cursorLook) }
+    }
+
+    // MARK: Sound (C1)
+
+    /// The recording's sound tracks, as the panel lists them.
+    var soundTracks: [AudioTrack] {
+        guard let project else { return [] }
+        return (0..<soundWave.trackCount).map { project.timeline.audioTrack($0) }
+    }
+
+    /// The mute switch of one sound track (undoable).
+    func setMuted(_ muted: Bool, track index: Int) {
+        edit { $0.timeline.setMuted(muted, track: index) }
     }
 
     // MARK: Timeline (positions are finished-video seconds)
@@ -332,6 +348,13 @@ final class EditorModel: ObservableObject {
         self.sourceURL = source.url
         self.projectURL = projectURL
         playback.load(source)
+        soundWave = SoundWave(peaksPerSecond: Settings.soundWavePeaksPerSecond, tracks: [])
+        let url = source.url
+        Task { [weak self] in
+            let wave = await Task.detached(priority: .utility) { try? await SoundWave.load(url) }.value
+            guard let self, let wave, self.sourceURL == url else { return }
+            self.soundWave = wave
+        }
         if projectURL == nil { NSDocumentController.shared.noteNewRecentDocumentURL(source.url) }
         else { NSDocumentController.shared.noteNewRecentDocumentURL(projectURL!) }
     }
