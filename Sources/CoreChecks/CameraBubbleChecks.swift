@@ -12,8 +12,8 @@ enum CameraBubbleChecks {
 
         // Defaults.
         let d = CameraLook()
-        check(d.show && d.shape == .circle && d.corner == .bottomLeft && d.size == 0.2 && d.border == 0 && d.shadow > 0,
-              "default bubble: shown, circle, bottom-left, 20% of the shorter side, no border, soft shadow")
+        check(d.show && d.shape == .roundedSquare && d.corner == .bottomLeft && d.size == 0.35 && d.border == 0 && d.shadow > 0,
+              "default bubble: shown, rounded square, bottom-left, 35% of the shorter side, no border, soft shadow")
 
         // Placement in every shape and corner.
         var placed = true, report = ""
@@ -26,19 +26,20 @@ enum CameraBubbleChecks {
                 p.cameraLook.corner = corner
                 guard let r = FrameLayout.cameraBubbleRect(project: p) else { placed = false; continue }
                 let x0 = Double(r.minX) * w, y0 = Double(r.minY) * h, x1 = Double(r.maxX) * w, y1 = Double(r.maxY) * h
-                let side = 0.2 * short, gap = Settings.cameraBubbleEdgeGap * short
+                let side = Settings.defaultCameraBubbleSize * short, gap = Settings.cameraBubbleEdgeGap * short
                 let left = corner == .topLeft || corner == .bottomLeft, top = corner == .topLeft || corner == .topRight
                 let ok = near(x1 - x0, side, 0.5) && near(y1 - y0, side, 0.5)
                     && near(left ? x0 : w - x1, gap, 0.5) && near(top ? y0 : h - y1, gap, 0.5)
                 if !ok { placed = false; report += " \(shape.rawValue)/\(corner.rawValue)" }
             }
         }
-        check(placed, "bubble is a 20% square, the same gap from its corner's edges, in 16:9, 1:1 and 9:16 (wrong:\(report.isEmpty ? " none" : report))")
+        check(placed, "bubble is a 35% square, the same gap from its corner's edges, in 16:9, 1:1 and 9:16 (wrong:\(report.isEmpty ? " none" : report))")
 
         var p = Project(source: SourceVideo(path: "/x.mov", width: 1440, height: 900, duration: 2))
         check(FrameLayout.cameraBubbleRect(project: p) == nil && !FrameLayout.cameraUniforms(project: p, cameraSize: CGSize(width: 640, height: 360)).isVisible,
               "no camera: no bubble")
         p.camera = CameraRecording(width: 640, height: 360, duration: 2, deviceName: "Test")
+        p.cameraLook.shape = .circle; p.cameraLook.size = 0.2
         let cu = FrameLayout.cameraUniforms(project: p, cameraSize: CGSize(width: 640, height: 360))
         check(cu.isVisible && near(Double(cu.source.x), 140.0 / 640, 1e-6) && near(Double(cu.source.z), 360.0 / 640, 1e-6) && cu.params.y == 1,
               "the bubble shows the camera's middle square, mirrored by default")
@@ -66,7 +67,7 @@ enum CameraBubbleChecks {
         check(try JSONDecoder().decode(Project.self, from: Data(old.utf8)).cameraLook == CameraLook(), "a C2 project (no camera style) opens with the default bubble")
         let damaged = #"{"source":{"path":"/x.mov","width":10,"height":10,"duration":1},"camera":{"width":1280,"height":720},"cameraLook":{"shape":"hexagon","size":0.25}}"#
         let dl = try JSONDecoder().decode(Project.self, from: Data(damaged.utf8)).cameraLook
-        check(dl.shape == .circle && dl.size == 0.25, "an unknown bubble shape opens as a circle, other values kept")
+        check(dl.shape == Settings.defaultCameraShape && dl.size == 0.25, "an unknown bubble shape opens as the default shape, other values kept")
         let noCam = String(decoding: try JSONEncoder().encode(Project(source: p.source)), as: UTF8.self)
         check(!noCam.contains("cameraLook"), "a project without a camera has no camera style entry")
 
@@ -112,7 +113,8 @@ enum CameraBubbleChecks {
 
         var base = Project(source: info.sourceVideo)
         base.camera = CameraRecording(width: 640, height: 360, duration: 2, deviceName: "Test")
-        // Default bubble on 1920×1080: 216 px, 43.2 px from the left and bottom edges.
+        base.cameraLook.shape = .circle; base.cameraLook.size = 0.2
+        // A 20% circle on 1920×1080: 216 px, 43.2 px from the left and bottom edges.
         let (bx, by, side) = (43.2, 1080 - 43.2 - 216, 216.0)
         // Rows of the bubble: mirroring is read in its top half, the moment (grey level) in its bottom half.
         let (cy, gy) = (by + side * 0.3, by + side * 0.75)

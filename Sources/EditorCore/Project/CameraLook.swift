@@ -25,7 +25,7 @@ public struct CameraLook: Codable, Equatable, Sendable {
 
     /// Draw the bubble at all.
     public var show: Bool = true
-    public var shape: Shape = .circle
+    public var shape: Shape = Settings.defaultCameraShape
     /// The bubble's side as a share of the picture's shorter side.
     public var size: Double = Settings.defaultCameraBubbleSize
     public var corner: Corner = .bottomLeft

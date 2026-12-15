@@ -294,8 +294,10 @@ public enum Settings {
     public static let cameraBubbleMargin: Double = 32
 
     // MARK: Camera bubble in the editor (phase 3, C3) — Claude's calls, for Mari to review
-    /// The bubble's size: its side as a share of the picture's shorter side (0.2 = 216 px on a 1080p video).
-    public static let defaultCameraBubbleSize = 0.2
+    /// The bubble's shape for new projects (Mari, 2026-12-15: rounded square).
+    public static let defaultCameraShape = CameraLook.Shape.roundedSquare
+    /// The bubble's size: its side as a share of the picture's shorter side (0.35 = 378 px on a 1080p video; Mari, 2026-12-15).
+    public static let defaultCameraBubbleSize = 0.35
     public static let cameraBubbleSizeRange: ClosedRange<Double> = 0.1...0.4
     /// Gap between the bubble and the picture's edges, as a share of the picture's shorter side.
     public static let cameraBubbleEdgeGap = 0.04
