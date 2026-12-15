@@ -230,6 +230,8 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-15** — C4 Tuning round 0 (branch `claude/c4-tuning-7c0eb0`): checked Mari's one recording with sound and camera (`Recording 2026-12-14 at 14.37.42`, on scratch copies): mic present from 0 s, camera 1080p HEVC at a steady 24 fps (webcam drops from 30 in low light), camera starts 0.035 s and ends 17.90 s against the screen's 17.94 s, bubble draws correctly in an exported frame. No app bugs found. Fixed the debug export tool to include the camera. All checks pass; app rebuilt. Tuning list sent to Mari; waiting for feedback. Not merged, not pushed.
+
 - **2026-12-15** — Camera bubble defaults changed to rounded square, 35% (Mari). Camera checks updated; app rebuilt on `main`. Then the live recording bubble became a rounded square too (snapshot checked). Not pushed.
 - **2026-12-15** — Mari asked to merge C3: fast-forwarded `claude/c3-camera-bubble-8c832d` into `main` and rebuilt `build/Video Editor.app` there. Not pushed.
 - **2026-12-14** — Built C3 Camera bubble on branch `claude/c3-camera-bubble-8c832d` (session started by the main session): camera style in the project, bubble in the shared shader above the zoom, camera decoding for the preview and for MP4/GIF export, Camera tab, drag-to-corner on the preview. New camera bubble checks; made the old "right moments" check average a patch (it was flaky on one pixel); all checks pass; camera adds no export time; app rebuilt; Camera tab snapshots checked (light and dark); exported frames checked. Not tried with a real camera. Committed on the branch; not merged, not pushed.
