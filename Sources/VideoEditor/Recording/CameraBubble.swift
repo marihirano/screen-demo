@@ -2,14 +2,19 @@ import AppKit
 import AVFoundation
 import EditorCore
 
-/// The live camera bubble while recording (C2): a round, mirrored view of the camera with a soft
-/// shadow and no ring (Mari, 2026-12-14), at the bottom-left of the recorded display. Drag it anywhere. It's this app's window,
+/// The live camera bubble while recording (C2): a mirrored view of the camera, in the editor's default bubble shape
+/// (rounded square, Mari 2026-12-15), with a soft shadow and no ring (Mari, 2026-12-14), at the bottom-left of the recorded display. Drag it anywhere. It's this app's window,
 /// so it's left out of the screen recording; the editor draws the real bubble from the camera file (C3).
 @MainActor
 final class CameraBubble {
     private let panel: NSPanel
-    /// Room around the circle for its shadow.
+    /// Room around the bubble for its shadow.
     static let shadowPad: CGFloat = 20
+
+    /// Corner radius for a bubble of side `d`: the same shape as the editor's default bubble.
+    static func cornerRadius(_ d: CGFloat) -> CGFloat {
+        Settings.defaultCameraShape == .circle ? d / 2 : d * CGFloat(Settings.cameraRoundedSquareRadius)
+    }
 
     /// `session` nil shows the empty bubble (debug snapshot).
     init(session: AVCaptureSession?) {
@@ -20,7 +25,7 @@ final class CameraBubble {
         panel.level = .statusBar                 // above the area dimming, like the recording control
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false                  // the view draws its own round shadow
+        panel.hasShadow = false                  // the view draws its own shadow
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -50,17 +55,18 @@ private final class BubbleView: NSView {
 
         let shadow = CALayer()
         shadow.frame = circle
-        shadow.shadowPath = CGPath(ellipseIn: CGRect(origin: .zero, size: circle.size), transform: nil)
+        let radius = CameraBubble.cornerRadius(d)
+        shadow.shadowPath = CGPath(roundedRect: CGRect(origin: .zero, size: circle.size), cornerWidth: radius, cornerHeight: radius, transform: nil)
         shadow.shadowColor = NSColor.black.cgColor
         shadow.shadowOpacity = 0.35
         shadow.shadowRadius = 12
         shadow.shadowOffset = CGSize(width: 0, height: -5)
         layer?.addSublayer(shadow)
 
-        // The picture, clipped to a circle. Empty (dark grey with a camera icon) until the camera's first frame.
+        // The picture, clipped to the bubble's shape. Empty (dark grey with a camera icon) until the camera's first frame.
         let clip = CALayer()
         clip.frame = circle
-        clip.cornerRadius = d / 2
+        clip.cornerRadius = radius
         clip.masksToBounds = true
         clip.backgroundColor = NSColor(white: 0.16, alpha: 1).cgColor
         if let icon = NSImage(systemSymbolName: "video.fill", accessibilityDescription: nil)?
@@ -87,10 +93,11 @@ private final class BubbleView: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Clicks outside the circle go to whatever is underneath.
+    /// Clicks outside the bubble go to whatever is underneath.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let p = convert(point, from: superview)
-        let c = CGPoint(x: bounds.midX, y: bounds.midY), r = CGFloat(Settings.cameraBubbleDiameter) / 2
-        return hypot(p.x - c.x, p.y - c.y) <= r ? self : nil
+        let d = CGFloat(Settings.cameraBubbleDiameter), radius = CameraBubble.cornerRadius(d)
+        let shape = CGRect(x: (bounds.width - d) / 2, y: (bounds.height - d) / 2, width: d, height: d)
+        return CGPath(roundedRect: shape, cornerWidth: radius, cornerHeight: radius, transform: nil).contains(p) ? self : nil
     }
 }
