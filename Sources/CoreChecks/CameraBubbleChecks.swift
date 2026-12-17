@@ -12,8 +12,8 @@ enum CameraBubbleChecks {
 
         // Defaults.
         let d = CameraLook()
-        check(d.show && d.shape == .roundedSquare && d.corner == .bottomLeft && d.size == 0.35 && d.border == 0 && d.shadow > 0,
-              "default bubble: shown, rounded square, bottom-left, 35% of the shorter side, no border, soft shadow")
+        check(d.show && d.shape == .roundedSquare && d.corner == .bottomLeft && d.size == 0.28 && d.border == 0 && d.shadow > 0,
+              "default bubble: shown, rounded square, bottom-left, 28% of the shorter side, no border, soft shadow")
 
         // Placement in every shape and corner.
         var placed = true, report = ""
@@ -33,7 +33,7 @@ enum CameraBubbleChecks {
                 if !ok { placed = false; report += " \(shape.rawValue)/\(corner.rawValue)" }
             }
         }
-        check(placed, "bubble is a 35% square, the same gap from its corner's edges, in 16:9, 1:1 and 9:16 (wrong:\(report.isEmpty ? " none" : report))")
+        check(placed, "bubble is a 28% square, the same gap from its corner's edges, in 16:9, 1:1 and 9:16 (wrong:\(report.isEmpty ? " none" : report))")
 
         var p = Project(source: SourceVideo(path: "/x.mov", width: 1440, height: 900, duration: 2))
         check(FrameLayout.cameraBubbleRect(project: p) == nil && !FrameLayout.cameraUniforms(project: p, cameraSize: CGSize(width: 640, height: 360)).isVisible,
