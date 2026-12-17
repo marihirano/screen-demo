@@ -255,6 +255,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-17** — Friends test package: `build/RecorDemo.zip` (version 0.1, ad-hoc signed, arm64, 2.2 MB; signature checked after unzipping) and `build/How to open RecorDemo.txt` (install, Open Anyway, permissions, feedback). Both in `build/`, which git ignores; remake them after each rebuild with `ditto -c -k --keepParent build/RecorDemo.app build/RecorDemo.zip`.
 - **2026-12-17** — Wrote Mari a step-by-step publishing guide (Developer ID, notarization, DMG, Sparkle, landing page). Renamed the app to RecorDemo in the code, build, notes and triage page; builds, checks pass. Pushed to GitHub (Mari asked); Mari had already renamed the repo to `recordemo`, so the remote now points there. Figma and Project Drive renames still to do.
 - **2026-12-17** — Name ideas (30, then Showy / Demo Day / Unveil directions); Mari chose **RecorDemo**; checked app stores and the web. Notes updated; app not renamed. Not committed.
 - **2026-12-17** — On `main` (Mari): removed Wallpaper from the Background choices. Builds; app rebuilt. Not pushed.
