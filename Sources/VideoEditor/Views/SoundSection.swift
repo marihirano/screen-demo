@@ -20,6 +20,13 @@ struct SoundSection: View {
                 .help(track.muted ? "\(track.name) is muted: it isn't heard in the preview or the export"
                                   : "Switch off to mute \(track.name.lowercased()) in the preview and the export")
             }
+            if let mic = model.soundTracks.first(where: { $0.kind == .microphone }) {
+                SliderRow(title: "Voice level", valueText: String(format: "%+.0f dB", mic.effectiveGainDB),
+                          value: Binding(get: { mic.effectiveGainDB }, set: { model.setGain($0.rounded(), track: mic.index) }),
+                          range: Settings.voiceGainRangeDB)
+                    .disabled(mic.muted).opacity(mic.muted ? 0.45 : 1)
+                    .help("Makes your voice louder or quieter in the preview and the export")
+            }
         }
     }
 

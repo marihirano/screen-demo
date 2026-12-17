@@ -11,6 +11,11 @@ public enum SoundMix {
     /// Keeps the pitch when a clip plays faster or slower.
     public static let pitchAlgorithm = AVAudioTimePitchAlgorithm.spectral
 
+    /// Spectral is best up to 2× but turns robotic on speech above it; then the time-domain method is used.
+    public static func pitchAlgorithm(for map: TimeMap) -> AVAudioTimePitchAlgorithm {
+        map.pieces.contains { $0.rate > Settings.soundSpectralMaxRate + 1e-6 } ? .timeDomain : .spectral
+    }
+
     /// Where the sound has to fade: at a piece's start (`fadeIn`) or end (`fadeOut`), because the video
     /// jumps there. Splitting a clip without deleting anything (e.g. only to change its speed) doesn't fade.
     public struct Junction: Equatable, Sendable {
@@ -35,18 +40,19 @@ public enum SoundMix {
         let joins = junctions(map)
         mix.inputParameters = tracks.enumerated().map { index, track in
             let params = AVMutableAudioMixInputParameters(track: track)
-            params.audioTimePitchAlgorithm = pitchAlgorithm
+            params.audioTimePitchAlgorithm = pitchAlgorithm(for: map)
+            let g = Float(timeline.gain(index))
             if timeline.isMuted(index) { params.setVolume(0, at: .zero); return params }
             let startsAtZero = (map.pieces.first?.source.start ?? 0) <= 0.001
-            params.setVolume(startsAtZero ? 1 : 0, at: .zero)
+            params.setVolume(startsAtZero ? g : 0, at: .zero)
             for (piece, join) in zip(map.pieces, joins) {
                 // The fade is a fixed length of finished video, so in source time it's longer in sped-up clips.
                 let len = min(Settings.soundCutFadeSeconds * piece.rate, (piece.source.end - piece.source.start) / 2)
                 if join.fadeIn {
-                    params.setVolumeRamp(fromStartVolume: 0, toEndVolume: 1, timeRange: range(piece.source.start, len))
+                    params.setVolumeRamp(fromStartVolume: 0, toEndVolume: g, timeRange: range(piece.source.start, len))
                 }
                 if join.fadeOut {
-                    params.setVolumeRamp(fromStartVolume: 1, toEndVolume: 0, timeRange: range(piece.source.end - len, len))
+                    params.setVolumeRamp(fromStartVolume: g, toEndVolume: 0, timeRange: range(piece.source.end - len, len))
                 }
             }
             return params
@@ -89,12 +95,13 @@ public enum SoundMix {
             }
             guard track.timeRange.duration.seconds > 0 else { composition.removeTrack(track); continue }
             let p = AVMutableAudioMixInputParameters(track: track)
-            p.audioTimePitchAlgorithm = pitchAlgorithm
-            p.setVolume(1, at: .zero)
+            p.audioTimePitchAlgorithm = pitchAlgorithm(for: map)
+            let g = Float(timeline.gain(index))
+            p.setVolume(g, at: .zero)
             for (piece, join) in zip(map.pieces, joins) {
                 let len = min(Settings.soundCutFadeSeconds, piece.outputDuration / 2)
-                if join.fadeIn { p.setVolumeRamp(fromStartVolume: 0, toEndVolume: 1, timeRange: range(piece.outputStart, len)) }
-                if join.fadeOut { p.setVolumeRamp(fromStartVolume: 1, toEndVolume: 0, timeRange: range(piece.outputEnd - len, len)) }
+                if join.fadeIn { p.setVolumeRamp(fromStartVolume: 0, toEndVolume: g, timeRange: range(piece.outputStart, len)) }
+                if join.fadeOut { p.setVolumeRamp(fromStartVolume: g, toEndVolume: 0, timeRange: range(piece.outputEnd - len, len)) }
             }
             params.append(p)
         }
@@ -104,13 +111,35 @@ public enum SoundMix {
         return (composition, mix)
     }
 
-    /// Plain 16-bit stereo, what the export reads the mixed sound as before encoding it.
+    /// Rounds off samples above `Settings.soundLimiterKnee` instead of letting them clip (the voice boost can push
+    /// a loud peak past full scale). Works on the 32-bit float PCM the export reads, in place.
+    public static func softLimit(_ buffer: CMSampleBuffer) {
+        guard let block = CMSampleBufferGetDataBuffer(buffer) else { return }
+        var length = 0
+        var base: UnsafeMutablePointer<Int8>?
+        guard CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: &length, dataPointerOut: &base) == kCMBlockBufferNoErr,
+              let base else { return }
+        base.withMemoryRebound(to: Float.self, capacity: length / 4) { p in
+            for i in 0..<(length / 4) { p[i] = limit(p[i]) }
+        }
+    }
+
+    public static func limit(_ x: Float) -> Float {
+        let knee = Float(Settings.soundLimiterKnee)
+        let a = abs(x)
+        guard a > knee else { return x }
+        let room = Float(Settings.soundLimiterCeiling) - knee
+        let y = knee + room * tanh((a - knee) / room)
+        return x < 0 ? -y : y
+    }
+
+    /// Plain 32-bit float stereo, what the export reads the mixed sound as before encoding it.
     public static let pcmSettings: [String: Any] = [
         AVFormatIDKey: kAudioFormatLinearPCM,
         AVSampleRateKey: Settings.soundSampleRate,
         AVNumberOfChannelsKey: 2,
-        AVLinearPCMBitDepthKey: 16,
-        AVLinearPCMIsFloatKey: false,
+        AVLinearPCMBitDepthKey: 32,
+        AVLinearPCMIsFloatKey: true,
         AVLinearPCMIsBigEndianKey: false,
         AVLinearPCMIsNonInterleaved: false,
     ]

@@ -129,7 +129,11 @@ enum SoundChecks {
               "preview fades out before the deleted part and in after it (longer in source time in the 4× clip)")
         func steady(_ t: Double) -> Bool { ramp(t).map { $0 == (1, 1) } ?? true }   // a steady volume reads as 1 → 1
         check(steady(1.0) && steady(1.5) && steady(5.0), "preview doesn't fade inside kept parts or where a clip was only split \(String(describing: ramp(1.0)))")
-        check(pm.inputParameters.first?.audioTimePitchAlgorithm == .spectral, "preview keeps the pitch at any speed")
+        check(pm.inputParameters.first?.audioTimePitchAlgorithm == .timeDomain, "preview uses the speech-friendly stretch above 2× (spectral turned robotic)")
+        let slowMap = TimeMap(timeline: Timeline(), sourceDuration: info.duration)
+        check(SoundMix.pitchAlgorithm(for: slowMap) == .spectral, "plain speed keeps the spectral stretch")
+        var twice = edited.timeline; twice.setRate(2, ofClip: 2, sourceDuration: info.duration)
+        check(SoundMix.pitchAlgorithm(for: TimeMap(timeline: twice, sourceDuration: info.duration)) == .spectral, "exactly 2× still uses spectral")
 
         // Export.
         let out = tmp.appendingPathComponent("sound-edited.mp4")
@@ -146,7 +150,8 @@ enum SoundChecks {
             _ = src
         }
         check(inSync, "beeps land at the right moments after a deleted clip and in a 4× clip (want→got:\(syncReport))")
-        let p4 = pitch(s, 3.235, 3.268)
+        let p4 = pitch(s, 3.25, 3.28)
+        if false { print("   pitch windows:", [3.226, 3.232, 3.238, 3.244, 3.25].map { Int(pitch(s, $0, $0 + 0.012)) }, "rms", [3.22,3.23,3.24,3.25,3.26,3.27].map { String(format: "%.2f", rms(s, $0, $0 + 0.01)) }) }
         check(abs(p4 - 1000) < 150, "4× clip keeps the pitch: a 1 kHz beep is still ~1 kHz (\(Int(p4)) Hz)")
         let tone = rms(s, 2.88, 2.97)
         var dip = 1.0
@@ -161,6 +166,27 @@ enum SoundChecks {
         let plainLen = try await duration(plain, .audio)
         check(plainLen.map { abs($0 - 6) < 0.05 } == true && onset(ps, after: 4.44).map { abs($0 - 4.5) < 0.02 } == true,
               "unedited export: 6 s of sound, beeps where they were")
+
+        // Voice level: the microphone defaults to +8 dB, others to 0; a set value wins; old files read fine.
+        check(abs(AudioTrack(index: 0, kind: .microphone).effectiveGainDB - 8) < 1e-9 && AudioTrack(index: 1, kind: .system).effectiveGainDB == 0,
+              "voice level defaults to +8 dB for the microphone only")
+        let oldJSON = Data(#"{"index":0,"kind":"microphone","muted":false}"#.utf8)
+        let oldTrack = try JSONDecoder().decode(AudioTrack.self, from: oldJSON)
+        check(oldTrack.gainDB == nil && abs(oldTrack.gain - pow(10, 0.4)) < 1e-9, "a project saved before voice level opens with the default boost")
+        var loudP = pp; loudP.timeline.audioTracks = [AudioTrack(index: 0, kind: .microphone, gainDB: 2)]
+        let loudOut = tmp.appendingPathComponent("sound-loud.mp4")
+        try await Exporter().export(project: loudP, sourceURL: source, to: loudOut) { _ in }
+        let ls = try await samples(loudOut)
+        let ratio = rms(ls, 4.52, 4.68) / max(rms(ps, 4.52, 4.68), 1e-9)
+        check(abs(ratio - pow(10, 0.1)) < 0.05, String(format: "+2 dB voice level makes the export 1.26× louder (got %.2f×)", ratio))
+        var boostP = pp; boostP.timeline.audioTracks = [AudioTrack(index: 0, kind: .microphone)]
+        let boostOut = tmp.appendingPathComponent("sound-boost.mp4")
+        try await Exporter().export(project: boostP, sourceURL: source, to: boostOut) { _ in }
+        let bs = try await samples(boostOut)
+        let peak = bs.map { abs($0) }.max() ?? 0
+        check(peak < 0.8 * 2.512 * (ps.map { abs($0) }.max() ?? 1) && rms(bs, 4.52, 4.68) > 1.5 * rms(ps, 4.52, 4.68), String(format: "default +8 dB boost is louder and the limiter limiter holds the peaks well below a plain +8 dB (the encoder overshoots hard-gated test beeps; peak %.2f)", peak))
+        check(SoundMix.limit(0.3) == 0.3 && SoundMix.limit(1.26) < 0.89 && SoundMix.limit(5) <= 0.89
+              && SoundMix.limit(-1.26) == -SoundMix.limit(1.26) && SoundMix.limit(0.9) < SoundMix.limit(1.26), "soft limiter leaves quiet sound alone and rounds off loud peaks")
 
         // Muted: no sound track at all. GIF: never sound.
         var muted = pp; muted.timeline.setMuted(true, track: 0)

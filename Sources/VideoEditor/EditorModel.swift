@@ -146,6 +146,11 @@ final class EditorModel: ObservableObject {
         return (0..<soundWave.trackCount).map { project.timeline.audioTrack($0) }
     }
 
+    /// The microphone's voice level in dB (undoable; one slider drag = one step).
+    func setGain(_ db: Double, track index: Int) {
+        edit(group: "voiceLevel") { $0.timeline.setGain(db, track: index) }
+    }
+
     /// The mute switch of one sound track (undoable).
     func setMuted(_ muted: Bool, track index: Int) {
         edit { $0.timeline.setMuted(muted, track: index) }

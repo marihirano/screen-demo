@@ -151,6 +151,7 @@ public final class PlaybackController: ObservableObject {
         guard let item = player.currentItem, !audioTracks.isEmpty, duration > 0 else { return }
         let map = timeMap ?? TimeMap(timeline: Timeline(), sourceDuration: duration)
         item.audioMix = SoundMix.playbackMix(tracks: audioTracks, timeline: soundTimeline, map: map)
+        item.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm(for: map)
     }
 
     /// Exact-time callbacks at the end of every kept piece, so cuts are jumped over promptly

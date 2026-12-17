@@ -85,7 +85,7 @@ public final class Exporter: @unchecked Sendable {
                                                            sourcePixelBufferAttributes: EncoderSettings.pixelBuffers(for: output))
         guard writer.canAdd(input) else { throw ExportError.cannotWrite("The encoder refused the settings.") }
         writer.add(input)
-        let sound = try job.sound.map { try SoundFeeder(composition: $0.0, mix: $0.1, length: job.timeMap.outputDuration, writer: writer) }
+        let sound = try job.sound.map { try SoundFeeder(composition: $0.0, mix: $0.1, length: job.timeMap.outputDuration, pitch: SoundMix.pitchAlgorithm(for: job.timeMap), writer: writer) }
         guard writer.startWriting() else { throw ExportError.cannotWrite(writer.error?.localizedDescription ?? "") }
         writer.startSession(atSourceTime: .zero)
 
@@ -156,12 +156,12 @@ final class SoundFeeder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "video-editor.export-sound")
     private let done = DispatchGroup()
 
-    init(composition: AVComposition, mix: AVAudioMix, length: Double, writer: AVAssetWriter) throws {
+    init(composition: AVComposition, mix: AVAudioMix, length: Double, pitch: AVAudioTimePitchAlgorithm = SoundMix.pitchAlgorithm, writer: AVAssetWriter) throws {
         do { reader = try AVAssetReader(asset: composition) } catch { throw Exporter.ExportError.cannotRead(error.localizedDescription) }
         output = AVAssetReaderAudioMixOutput(audioTracks: composition.tracks(withMediaType: .audio), audioSettings: SoundMix.pcmSettings)
         output.audioMix = mix
-        output.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm
-        output.alwaysCopiesSampleData = false
+        output.audioTimePitchAlgorithm = pitch
+        output.alwaysCopiesSampleData = true   // the limiter below changes the samples in place
         reader.add(output)
         // Exactly as long as the video (the sound track can run a little longer or shorter).
         reader.timeRange = CMTimeRange(start: .zero, duration: SoundMix.time(length))
@@ -181,6 +181,7 @@ final class SoundFeeder: @unchecked Sendable {
             while input.isReadyForMoreMediaData {
                 if isCancelled() { finish(); return }
                 guard let buffer = output.copyNextSampleBuffer() else { finish(); return }
+                SoundMix.softLimit(buffer)
                 if !input.append(buffer) { finish(); return }
             }
             func finish() { finished = true; input.markAsFinished(); done.leave() }

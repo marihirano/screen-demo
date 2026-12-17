@@ -268,6 +268,17 @@ public enum Settings {
     public static let exportAudioBitRate = 192_000
     /// Recording: AAC bit rate per channel.
     public static let recordingAudioBitRatePerChannel = 96_000
+    /// Voice level: the microphone is raised by this many dB by default (Mari's recording measured about 10 dB quieter
+    /// than a comfortable voice). The slider goes from 0 to the maximum; other tracks default to 0.
+    public static let defaultVoiceGainDB = 8.0
+    public static let voiceGainRangeDB = 0.0...18.0
+    /// Above this speed the voice is time-stretched with the "time domain" method, which sounds more natural on speech
+    /// than the "spectral" one (that turned robotic above 2×, Mari 2026-12-17).
+    public static let soundSpectralMaxRate = 2.0
+    /// A soft limiter on the exported sound: samples above this level (0–1) are gently rounded off instead of clipping.
+    public static let soundLimiterKnee = 0.7
+    /// The loudest the limiter lets a sample get (about −1 dB), leaving room for the AAC encoder's overshoot.
+    public static let soundLimiterCeiling = 0.89
     /// A short fade out and in where a deleted part is skipped, so the jump doesn't click (seconds).
     public static let soundCutFadeSeconds = 0.015
     /// The sound wave in the clip bars: peaks per second of recording, and its look.
