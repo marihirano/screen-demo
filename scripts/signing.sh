@@ -3,7 +3,7 @@
 #
 # macOS ties privacy permissions to the app's signature. An "ad-hoc" signature changes with every build,
 # so the permission would be asked for again each time. Instead, this makes one self-made signing
-# certificate ("Video Editor Local Signing") the first time it runs, and keeps it in its own keychain file
+# certificate ("Video Editor Local Signing"; the app's old name, kept so the existing certificate still matches) the first time it runs, and keeps it in its own keychain file
 # (~/Library/Keychains/video-editor-signing.keychain-db) used only for this. Nothing is trusted or
 # installed system-wide, and no Apple developer account is needed. The app only runs on this Mac.
 #

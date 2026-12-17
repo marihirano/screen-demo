@@ -33,9 +33,9 @@ private struct PermissionHelp: View {
             Image(systemName: "lock.shield").font(.system(size: 28, weight: .light)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: Theme.s2) {
                 Text("Allow screen recording").font(Theme.fontBody)
-                Text("To record your screen, macOS needs your permission. Click Allow, then switch on Video Editor in System Settings › Privacy & Security › Screen & System Audio Recording.")
+                Text("To record your screen, macOS needs your permission. Click Allow, then switch on RecorDemo in System Settings › Privacy & Security › Screen & System Audio Recording.")
                     .font(Theme.fontCallout).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
-                Text("If macOS asks to quit and reopen Video Editor, do that, then come back here.")
+                Text("If macOS asks to quit and reopen RecorDemo, do that, then come back here.")
                     .font(Theme.fontCallout).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -57,7 +57,7 @@ private struct CameraPermissionHelp: View {
             Image(systemName: "video.badge.ellipsis").font(.system(size: 26, weight: .light)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: Theme.s2) {
                 Text("Allow the camera").font(Theme.fontBody)
-                Text("To record your camera, switch on Video Editor in System Settings › Privacy & Security › Camera, then come back here.")
+                Text("To record your camera, switch on RecorDemo in System Settings › Privacy & Security › Camera, then come back here.")
                     .font(Theme.fontCallout).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
                 Text("Or record without the camera: your screen and sound are recorded as usual.")
                     .font(Theme.fontCallout).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)

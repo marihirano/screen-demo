@@ -1,17 +1,32 @@
 import AppKit
+import EditorCore
 import SwiftUI
 
 @main
-struct VideoEditorApp: App {
+struct RecorDemoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = EditorModel.shared
     @StateObject private var recorder = RecordingController.shared
     @AppStorage(Theme.appearanceKey) private var appearance = Theme.AppearanceMode.system.rawValue
 
-    init() { Theme.registerFonts() }
+    init() {
+        Self.copyOldSettings()
+        Theme.registerFonts()
+    }
+
+    /// The app was called Video Editor until 2026-12-17, with another bundle id, so macOS keeps its settings
+    /// (appearance, sound and camera choices, last area) under the old name. Copy them over once.
+    private static func copyOldSettings() {
+        let defaults = UserDefaults.standard, doneKey = "copiedSettingsFromVideoEditor"
+        guard !defaults.bool(forKey: doneKey) else { return }
+        if let old = defaults.persistentDomain(forName: EditorCore.Settings.oldBundleIdentifier) {
+            for (key, value) in old where defaults.object(forKey: key) == nil { defaults.set(value, forKey: key) }
+        }
+        defaults.set(true, forKey: doneKey)
+    }
 
     var body: some Scene {
-        Window("Video Editor", id: "editor") {
+        Window("RecorDemo", id: "editor") {
             ContentView()
                 .environmentObject(model)
                 .environmentObject(model.playback)

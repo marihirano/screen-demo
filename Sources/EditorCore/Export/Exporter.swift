@@ -153,7 +153,7 @@ public final class Exporter: @unchecked Sendable {
 final class SoundFeeder: @unchecked Sendable {
     private let sound: [[Float]]
     let input: AVAssetWriterInput
-    private let queue = DispatchQueue(label: "video-editor.export-sound")
+    private let queue = DispatchQueue(label: "recordemo.export-sound")
     private let done = DispatchGroup()
     private let lock = NSLock()
     private var stopped = false

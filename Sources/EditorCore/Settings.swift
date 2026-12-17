@@ -8,7 +8,7 @@ public enum Settings {
     /// Extension of the project package (a folder that Finder shows as one file).
     public static let projectExtension = "vetproj"
     /// Uniform type id declared in the app's Info.plist for project packages.
-    public static let projectTypeIdentifier = "com.marihirano.video-editor.project"
+    public static let projectTypeIdentifier = "com.marihirano.recordemo.project"
     /// Name of the edits file inside the project package.
     public static let projectFileName = "project.json"
     /// Version written into project.json, bumped when the format changes.
@@ -195,7 +195,11 @@ public enum Settings {
     /// The area card goes below the area only if at least this much (points) stays free between the card's bottom and the screen's bottom (Mari: 80).
     public static let recordingCardBottomClearance = 80.0
     /// Folder (inside ~/Movies) where recordings and their projects are saved.
-    public static let recordingsFolderName = "Video Editor"
+    public static let recordingsFolderName = "RecorDemo"
+    /// The folder's earlier names: recordings there still count as made in the app (renamed 2026-12-17).
+    public static let oldRecordingsFolderNames = ["Video Editor"]
+    /// The app's bundle id before it was renamed RecorDemo (2026-12-17); its saved settings are copied over once.
+    public static let oldBundleIdentifier = "com.marihirano.video-editor"
     /// Hide desktop icons while recording, unless switched off.
     public static let defaultHideDesktopIcons = true
     /// The recording control sits this far above the bottom of the screen (above the Dock).

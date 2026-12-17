@@ -499,7 +499,7 @@ final class RecordingController: ObservableObject {
         NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) && !($0 is OverlayWindow) && $0.canBecomeMain }
     }
 
-    /// ~/Movies/Video Editor/Recording 2026-11-13 at 14.05.22.mov
+    /// ~/Movies/RecorDemo/Recording 2026-11-13 at 14.05.22.mov
     static func newRecordingURL() throws -> URL {
         let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies")
