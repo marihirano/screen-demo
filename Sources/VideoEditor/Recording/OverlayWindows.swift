@@ -317,7 +317,7 @@ private struct AreaCard: View {
             .buttonStyle(.plain)
             .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
         }
-        .frame(width: 354)
+        .frame(width: 380)
         .padding(20)   // room for the shadow
         .onAppear(perform: sync)
         .onChange(of: model.width) { sync() }

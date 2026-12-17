@@ -65,7 +65,7 @@ struct CardRow<Control: View>: View {
     var body: some View {
         HStack(spacing: Theme.s2) {
             Text(title).font(Theme.fontBody).foregroundStyle(Color.white.opacity(0.55))
-                .frame(width: 124, alignment: .leading)
+                .frame(width: 104, alignment: .leading)
             control().frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
