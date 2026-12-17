@@ -273,8 +273,9 @@ public enum Settings {
     public static let defaultVoiceGainDB = 8.0
     public static let voiceGainRangeDB = 0.0...18.0
     /// Above this speed the voice is time-stretched with the "time domain" method, which sounds more natural on speech
-    /// than the "spectral" one (that turned robotic above 2×, Mari 2026-12-17).
-    public static let soundSpectralMaxRate = 2.0
+    /// than the "spectral" one. Mari heard spectral as robotic above 2× and then at 1.5× too (2026-12-17), so this is
+    /// 1: any sped-up or slowed clip uses time domain (at exactly 1× nothing is stretched).
+    public static let soundSpectralMaxRate = 1.0
     /// A soft limiter on the exported sound: samples above this level (0–1) are gently rounded off instead of clipping.
     public static let soundLimiterKnee = 0.7
     /// The loudest the limiter lets a sample get (about −1 dB), leaving room for the AAC encoder's overshoot.

@@ -133,7 +133,7 @@ enum SoundChecks {
         let slowMap = TimeMap(timeline: Timeline(), sourceDuration: info.duration)
         check(SoundMix.pitchAlgorithm(for: slowMap) == .spectral, "plain speed keeps the spectral stretch")
         var twice = edited.timeline; twice.setRate(2, ofClip: 2, sourceDuration: info.duration)
-        check(SoundMix.pitchAlgorithm(for: TimeMap(timeline: twice, sourceDuration: info.duration)) == .spectral, "exactly 2× still uses spectral")
+        check(SoundMix.pitchAlgorithm(for: TimeMap(timeline: twice, sourceDuration: info.duration)) == .timeDomain, "2× uses the speech-friendly stretch too (spectral sounded robotic at 1.5×)")
 
         // Export.
         let out = tmp.appendingPathComponent("sound-edited.mp4")
