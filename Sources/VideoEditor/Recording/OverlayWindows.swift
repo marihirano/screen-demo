@@ -167,19 +167,23 @@ private final class AreaPickerView: NSView {
         placeCard()
     }
 
-    /// The card sits just outside the area (Mari, 2026-12-17): below it, centred on it; else above, right or left,
-    /// whichever has room. Only when the area is too big to leave room outside does the card go in the middle of
-    /// the area. It's always kept on the screen (QA finding N1).
+    /// The card sits just below the area, centred on it, when there's room (Mari, 2026-12-17). When the area is too
+    /// low on the screen for that, the card goes inside the area at the top centre, with a darker shadow so it
+    /// stands out on the picture. Only if the area is too small to hold it either does it go above, right or left.
+    /// It's always kept on the screen (QA finding N1).
     private func placeCard() {
         guard let card, let r = rect else { return }
         let pad: CGFloat = 20                     // the card's room for its shadow, on every side
         let margin: CGFloat = 8, gap: CGFloat = 12
         let vw = card.frame.width - pad * 2, vh = card.frame.height - pad * 2   // the visible card
-        var x = r.midX - vw / 2, y = r.midY - vh / 2   // fallback: the middle of the area
-        if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap }          // below (top-left origin)
-        else if r.minY - gap - vh >= margin { y = r.minY - gap - vh }                // above
-        else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap }      // right
-        else if r.minX - gap - vw >= margin { x = r.minX - gap - vw }                // left
+        var x = r.midX - vw / 2, y = r.minY + gap       // fallback: inside, at the top centre
+        var inside = true
+        if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap; inside = false }        // below (top-left origin)
+        else if vw + gap * 2 <= r.width && vh + gap * 2 <= r.height { }                            // inside, top centre
+        else if r.minY - gap - vh >= margin { y = r.minY - gap - vh; inside = false }              // above
+        else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap; y = r.midY - vh / 2; inside = false }   // right
+        else if r.minX - gap - vw >= margin { x = r.minX - gap - vw; y = r.midY - vh / 2; inside = false }             // left
+        cardModel.inside = inside
         x = min(max(x, margin), bounds.width - margin - vw)
         y = min(max(y, margin), bounds.height - margin - vh)
         card.setFrameOrigin(CGPoint(x: (x - pad).rounded(), y: (y - pad).rounded()))
@@ -267,6 +271,7 @@ private final class AreaPickerView: NSView {
 final class AreaCardModel: ObservableObject {
     @Published var width = 0
     @Published var height = 0
+    @Published var inside = false   // the card is over the picture: its shadow is darker
 }
 
 /// The card in the middle of the chosen area (Mari's third mockup): its size in two boxes you can type in
@@ -299,7 +304,7 @@ private struct AreaCard: View {
             .foregroundStyle(Color.white.opacity(0.92))
             .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.2, opacity: 0.97)))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.08)))
-            .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+            .shadow(color: .black.opacity(model.inside ? 0.6 : 0.35), radius: 16, y: 6)
 
             Button(action: record) {
                 HStack(spacing: Theme.s3) {
@@ -313,7 +318,7 @@ private struct AreaCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+            .shadow(color: .black.opacity(model.inside ? 0.6 : 0.35), radius: 16, y: 6)
         }
         .frame(width: 380)
         .padding(20)   // room for the shadow

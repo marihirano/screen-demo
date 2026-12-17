@@ -127,6 +127,8 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-17** — **Area card placement, revised (Mari).** Below the area (centred) when the whole card and button fit under it; otherwise **inside the area at the top centre (12 pt from its top), with a darker shadow (60% instead of 35%)**; only if the area is too small to hold the card does it try above, right or left. This replaces the "outside unless too big" order from earlier today. Claude's reading of Mari's "less than 80 px left at the bottom": the card is about 350 pt tall, so it needs more than 80 px below to fit; whenever it doesn't fit, it goes inside. `AreaCardModel.inside`, `placeCard()`.
+
 - **2026-12-17** — **Voice stretch signed off (Mari: "it's fixed, good to go").** Sped-up voice no longer sounds robotic; our own speech stretch stays. *Why:* Mari's review.
 - **2026-12-17** — **Our own speech stretch replaces Apple's, in both preview and export (Claude's call, for Mari to judge by ear).** Mari heard the voice as robotic at 1.5× and above with both Apple methods. Measured on her real take: Apple's methods did keep the pitch, so the fault couldn't be pinned down by numbers, and the preview and the export used Apple's stretch in different ways. Now one renderer makes the sound for both (WSOLA, a classic speech method), so what she hears in the preview is what she exports. Found and fixed on the way: a sped-up first clip wasn't sped up in the export's sound at all. A/B files of her voice (old Apple vs new) at 1.25×, 1.5×, 2× and 4× are in the side-session notes folder `voice-ab/`. If it's still robotic, the next knobs are the piece length (`stretchPieceSeconds`, 25 ms) and the search range. *Why:* Mari's feedback.
 - **2026-12-17** — **The area card sits outside the area; Start recording is smaller (Mari's mockup).** Order tried: below the area (centred on it), above, right, left; only when the area is too big to leave room outside does the card go in the middle of the area. Always kept 8 pt inside the screen. The button is content-sized and centred under the card instead of full width. *Why:* Mari's request.
@@ -237,6 +239,8 @@ Newest first. Each entry: date, decision, reason.
 ## Session log
 
 Newest first. One or two lines per session.
+
+- **2026-12-17** — Area card goes inside the area (top centre, darker shadow) when it doesn't fit below. Builds; snapshots checked (low area, small corner area). Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 
 - **2026-12-17** — Mari signed off the voice stretch on `main`; docs updated. Not pushed.
 - **2026-12-17** — Voice stretch on branch `claude/voice-stretch-f4274d` (session started by the main session): measured Apple's stretch on Mari's take (pitch kept; first-clip bug found), wrote `SpeechStretch` (WSOLA) + `SoundRender` used by both export and preview (new `SoundPreview` player), 14 new checks, all checks pass, app rebuilt and opened on a copy of the take (preview sound file made, 17.94 s). A/B audio for Mari in the notes folder. Not heard by anyone yet. Merged into `main` (Mari asked) and the app rebuilt there; not pushed.
