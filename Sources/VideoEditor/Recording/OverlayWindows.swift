@@ -167,20 +167,19 @@ private final class AreaPickerView: NSView {
         placeCard()
     }
 
-    /// The card sits in the middle of the area. If the area is too small to hold it, it goes just below the area
-    /// (or above, right, left, whichever has room), and it's always kept on the screen (QA finding N1).
+    /// The card sits just outside the area (Mari, 2026-12-17): below it, centred on it; else above, right or left,
+    /// whichever has room. Only when the area is too big to leave room outside does the card go in the middle of
+    /// the area. It's always kept on the screen (QA finding N1).
     private func placeCard() {
         guard let card, let r = rect else { return }
         let pad: CGFloat = 20                     // the card's room for its shadow, on every side
         let margin: CGFloat = 8, gap: CGFloat = 12
         let vw = card.frame.width - pad * 2, vh = card.frame.height - pad * 2   // the visible card
-        var x = r.midX - vw / 2, y = r.midY - vh / 2
-        if vw + margin * 2 > r.width || vh + margin * 2 > r.height {
-            if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap }          // below (top-left origin)
-            else if r.minY - gap - vh >= margin { y = r.minY - gap - vh }                // above
-            else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap }      // right
-            else if r.minX - gap - vw >= margin { x = r.minX - gap - vw }                // left
-        }
+        var x = r.midX - vw / 2, y = r.midY - vh / 2   // fallback: the middle of the area
+        if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap }          // below (top-left origin)
+        else if r.minY - gap - vh >= margin { y = r.minY - gap - vh }                // above
+        else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap }      // right
+        else if r.minX - gap - vw >= margin { x = r.minX - gap - vw }                // left
         x = min(max(x, margin), bounds.width - margin - vw)
         y = min(max(y, margin), bounds.height - margin - vh)
         card.setFrameOrigin(CGPoint(x: (x - pad).rounded(), y: (y - pad).rounded()))
@@ -309,9 +308,8 @@ private struct AreaCard: View {
                     Image(systemName: "return").font(.system(size: 12, weight: .light)).opacity(0.6)
                 }
                 .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Theme.s4)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.accent))
+                .padding(.horizontal, Theme.s5).padding(.vertical, Theme.s3)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusPanel + 4).fill(Theme.accent))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
