@@ -8,7 +8,7 @@ import AVFoundation
 public final class CameraFrames: @unchecked Sendable {
     public let url: URL
     private let asset: AVURLAsset
-    private let queue = DispatchQueue(label: "recordemo.camera-frames", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "screendemo.camera-frames", qos: .userInitiated)
     private let lock = NSLock()
 
     // Shared with the main thread (under `lock`).

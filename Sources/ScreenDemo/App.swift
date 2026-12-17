@@ -3,7 +3,7 @@ import EditorCore
 import SwiftUI
 
 @main
-struct RecorDemoApp: App {
+struct ScreenDemoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = EditorModel.shared
     @StateObject private var recorder = RecordingController.shared
@@ -14,19 +14,19 @@ struct RecorDemoApp: App {
         Theme.registerFonts()
     }
 
-    /// The app was called Video Editor until 2026-12-17, with another bundle id, so macOS keeps its settings
+    /// The app was called Video Editor, then RecorDemo (until 2026-12-17), each with another bundle id, so macOS keeps its settings
     /// (appearance, sound and camera choices, last area) under the old name. Copy them over once.
     private static func copyOldSettings() {
-        let defaults = UserDefaults.standard, doneKey = "copiedSettingsFromVideoEditor"
+        let defaults = UserDefaults.standard, doneKey = "copiedSettingsFromOldName"
         guard !defaults.bool(forKey: doneKey) else { return }
-        if let old = defaults.persistentDomain(forName: EditorCore.Settings.oldBundleIdentifier) {
+        if let old = EditorCore.Settings.oldBundleIdentifiers.lazy.compactMap({ defaults.persistentDomain(forName: $0) }).first {
             for (key, value) in old where defaults.object(forKey: key) == nil { defaults.set(value, forKey: key) }
         }
         defaults.set(true, forKey: doneKey)
     }
 
     var body: some Scene {
-        Window("RecorDemo", id: "editor") {
+        Window("Screen Demo", id: "editor") {
             ContentView()
                 .environmentObject(model)
                 .environmentObject(model.playback)

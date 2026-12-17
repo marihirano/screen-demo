@@ -351,7 +351,7 @@ final class EditorModel: ObservableObject {
     /// Name shown in the window title.
     var displayName: String {
         if let projectURL { return projectURL.deletingPathExtension().lastPathComponent }
-        return sourceURL?.lastPathComponent ?? "RecorDemo"
+        return sourceURL?.lastPathComponent ?? "Screen Demo"
     }
 
     // MARK: Opening
@@ -462,11 +462,11 @@ final class EditorModel: ObservableObject {
 
     /// Closing (or quitting, or opening something else) with a fresh recording asks first, even with no edits
     /// (Mari). Delete moves the video and its project to the Trash; Keep saves any edits and leaves both
-    /// in Movies › RecorDemo.
+    /// in Movies › Screen Demo.
     private func confirmCloseRecording() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Delete “\(displayName)”?"
-        alert.informativeText = "Closing will move this recording to the Trash. To keep it, choose Keep Recording. It stays in Movies › RecorDemo."
+        alert.informativeText = "Closing will move this recording to the Trash. To keep it, choose Keep Recording. It stays in Movies › Screen Demo."
         alert.addButton(withTitle: "Delete Recording").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Keep Recording")
@@ -486,7 +486,7 @@ final class EditorModel: ObservableObject {
     // MARK: Deleting the video
 
     /// Top-bar bin (Mari): asks once, then moves this video's project (and the recording, when it was made
-    /// in the app and lives in Movies › RecorDemo) to the Trash and goes back to the empty window.
+    /// in the app and lives in Movies › Screen Demo) to the Trash and goes back to the empty window.
     /// A video imported from somewhere else is never trashed, only its project file.
     func deleteVideo() {
         guard project != nil else { return }

@@ -117,7 +117,7 @@ public final class CameraRecorder: NSObject, AVCaptureVideoDataOutputSampleBuffe
     public let deviceName: String
     public var fileURL: URL { file.fileURL }
 
-    private let queue = DispatchQueue(label: "recordemo.camera")
+    private let queue = DispatchQueue(label: "screendemo.camera")
     private let clock: @Sendable () -> CaptureClock
     private let file: CameraFileWriter
 

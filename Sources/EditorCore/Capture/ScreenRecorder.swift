@@ -37,7 +37,7 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
     /// Called (on a background queue) if the recording stops by itself, e.g. the recorded window closed.
     public var onUnexpectedStop: (@Sendable (Error) -> Void)?
 
-    private let queue = DispatchQueue(label: "recordemo.capture")
+    private let queue = DispatchQueue(label: "screendemo.capture")
     private let lock = NSLock()
     private var clockStorage = CaptureClock()
     private var stream: SCStream?

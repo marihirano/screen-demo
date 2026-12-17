@@ -26,7 +26,7 @@ final class SoundPreview {
     private static func removeStaleFiles() {
         let fm = FileManager.default, dir = fm.temporaryDirectory
         guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return }
-        for name in names where name.hasPrefix("recordemo-preview-") || name.hasPrefix("video-editor-preview-") {
+        for name in names where name.hasPrefix("screendemo-preview-") || name.hasPrefix("recordemo-preview-") || name.hasPrefix("video-editor-preview-") {
             let url = dir.appendingPathComponent(name)
             if let date = (try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date,
                Date().timeIntervalSince(date) > 86_400 { try? fm.removeItem(at: url) }
@@ -61,7 +61,7 @@ final class SoundPreview {
         renderTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 150_000_000)
             if Task.isCancelled { return }
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("recordemo-preview-\(UUID().uuidString).caf")
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("screendemo-preview-\(UUID().uuidString).caf")
             let written: Bool = await Task.detached(priority: .userInitiated) {
                 guard let sound = SoundRender.render(tracks: tracks, timeline: box.timeline, map: box.map, offset: offset) else { return false }
                 do { try SoundRender.writeFile(sound, to: url); return true } catch { return false }

@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>RecorDemo</string>
-    <key>CFBundleDisplayName</key><string>RecorDemo</string>
-    <key>CFBundleIdentifier</key><string>com.marihirano.recordemo</string>
-    <key>CFBundleExecutable</key><string>RecorDemo</string>
+    <key>CFBundleName</key><string>Screen Demo</string>
+    <key>CFBundleDisplayName</key><string>Screen Demo</string>
+    <key>CFBundleIdentifier</key><string>com.marihirano.screendemo</string>
+    <key>CFBundleExecutable</key><string>ScreenDemo</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
@@ -14,16 +14,16 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
-    <key>NSCameraUsageDescription</key><string>RecorDemo records your camera with your screen recordings, so you can show your face in a bubble. Pick a camera, or none, on the recording card.</string>
-    <key>NSMicrophoneUsageDescription</key><string>RecorDemo records your voice with your screen recordings. You can switch the microphone off on the recording card.</string>
+    <key>NSCameraUsageDescription</key><string>Screen Demo records your camera with your screen recordings, so you can show your face in a bubble. Pick a camera, or none, on the recording card.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Screen Demo records your voice with your screen recordings. You can switch the microphone off on the recording card.</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
-            <key>CFBundleTypeName</key><string>RecorDemo Project</string>
+            <key>CFBundleTypeName</key><string>Screen Demo Project</string>
             <key>CFBundleTypeRole</key><string>Editor</string>
             <key>LSHandlerRank</key><string>Owner</string>
             <key>LSTypeIsPackage</key><true/>
-            <key>LSItemContentTypes</key><array><string>com.marihirano.recordemo.project</string></array>
+            <key>LSItemContentTypes</key><array><string>com.marihirano.screendemo.project</string></array>
         </dict>
         <dict>
             <key>CFBundleTypeName</key><string>Movie</string>
@@ -35,8 +35,8 @@
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>
-            <key>UTTypeIdentifier</key><string>com.marihirano.recordemo.project</string>
-            <key>UTTypeDescription</key><string>RecorDemo Project</string>
+            <key>UTTypeIdentifier</key><string>com.marihirano.screendemo.project</string>
+            <key>UTTypeDescription</key><string>Screen Demo Project</string>
             <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
             <key>UTTypeTagSpecification</key>
             <dict><key>public.filename-extension</key><array><string>vetproj</string></array></dict>
