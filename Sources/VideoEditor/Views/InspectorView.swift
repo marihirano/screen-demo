@@ -18,6 +18,7 @@ struct InspectorView: View {
                         case .general: "General"
                         case .cursor: "Cursor"
                         case .camera: "Camera"
+                        case .sound: "Sound"
                         }
                     }
                 }
@@ -31,6 +32,8 @@ struct InspectorView: View {
                     Button("Reset cursor style") { model.updateCursorLook { $0 = CursorLook() } }
                         .buttonStyle(QuietButtonStyle(fullWidth: true))
                 }
+            } else if !model.soundTracks.isEmpty && model.styleTab == .sound {
+                PanelScaffold { SoundSection() }
             } else if model.hasCamera && model.styleTab == .camera {
                 PanelScaffold {
                     CameraSection()
@@ -44,9 +47,9 @@ struct InspectorView: View {
         }
     }
 
-    /// General, plus Cursor for recordings made in the app and Camera for recordings with a camera.
+    /// General, then Camera (recordings with a camera), Sound (videos with sound) and Cursor (recordings made in the app).
     private var tabs: [EditorModel.StyleTab] {
-        [.general] + (model.hasCursorData ? [.cursor] : []) + (model.hasCamera ? [.camera] : [])
+        [.general] + (model.hasCamera ? [.camera] : []) + (model.soundTracks.isEmpty ? [] : [.sound]) + (model.hasCursorData ? [.cursor] : [])
     }
 
     private var general: some View {
@@ -64,7 +67,6 @@ struct InspectorView: View {
                     slider("Distance", value: \.shadowOffset, range: Settings.shadowOffsetRange, unit: " px")
                 }
             }
-            if !model.soundTracks.isEmpty { SoundSection() }
             Button("Reset style") { model.updateStyle { $0 = FrameStyle() } }
                 .buttonStyle(QuietButtonStyle(fullWidth: true))
         }

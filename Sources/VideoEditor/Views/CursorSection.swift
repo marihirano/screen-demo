@@ -36,11 +36,8 @@ struct CursorSection: View {
                                   }
                               }) { e in model.updateCursorLook { $0.clickEffect = e } }
             }
-            HStack {
-                Text("Hide when still").font(Theme.fontCallout).foregroundStyle(Theme.secondaryText)
-                Spacer()
-                PanelSwitch(isOn: Binding(get: { look.hideWhenIdle }, set: { v in model.updateCursorLook { $0.hideWhenIdle = v } }))
-            }
+            PanelOnOff(title: "Hide when still", isOn: Binding(get: { look.hideWhenIdle }, set: { v in model.updateCursorLook { $0.hideWhenIdle = v } }),
+                       onWord: "Hide", offWord: "Show")
             .help("Fade the cursor out after \(Int(Settings.cursorIdleSeconds)) seconds without moving; it fades back in just before it moves")
         }
     }
@@ -50,11 +47,27 @@ struct CursorSection: View {
     }
 }
 
-/// A small on/off switch in the accent colour.
-struct PanelSwitch: View {
+/// An on/off choice written as a small joined control, like Clicks: the label above, two words below
+/// (e.g. Hide / Show). `onWord` is the one that means the setting is on.
+struct PanelOnOff: View {
+    let title: String
+    var icon: String? = nil
     @Binding var isOn: Bool
+    let onWord: String
+    let offWord: String
+
     var body: some View {
-        Toggle("", isOn: $isOn).toggleStyle(.switch).labelsHidden().controlSize(.mini).tint(Theme.accent)
+        VStack(alignment: .leading, spacing: Theme.s2) {
+            HStack(spacing: Theme.s2) {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 12, weight: .light)).frame(width: 16)
+                }
+                Text(title).font(Theme.fontCallout)
+            }
+            .foregroundStyle(Theme.secondaryText)
+            ChoiceButtons(choices: [true, false], isSelected: { isOn == $0 },
+                          label: { $0 ? onWord : offWord }) { isOn = $0 }
+        }
     }
 }
 
@@ -66,11 +79,11 @@ struct PanelTabs<Value: Hashable>: View {
     let label: (Value) -> String
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: Theme.s5) {
+        HStack(alignment: .bottom, spacing: tabs.count > 3 ? Theme.s4 : Theme.s5) {
             ForEach(tabs, id: \.self) { t in
                 let on = t == selected
                 Button { selected = t } label: {
-                    Text(label(t)).font(Theme.fontBody)
+                    Text(label(t)).font(Theme.fontBody).lineLimit(1).fixedSize()
                         .foregroundStyle(on ? Color.primary : Theme.secondaryText)
                         .padding(.bottom, 10)
                         .overlay(alignment: .bottom) {
