@@ -39,7 +39,7 @@ final class EditorModel: ObservableObject {
     @Published private(set) var isCutMode = false
     private lazy var cutMode = CutMode { [weak self] in self?.endCutMode() }
     /// Which tab the Style panel shows (the Cursor tab exists only for recordings made in the app).
-    enum StyleTab: Hashable { case general, cursor, camera }
+    enum StyleTab: Hashable { case general, camera, sound, cursor }
     @Published var styleTab: StyleTab = .general
     @Published var errorMessage: String?
     @Published var export: ExportState?

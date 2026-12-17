@@ -1,24 +1,19 @@
 import EditorCore
 import SwiftUI
 
-/// The Style panel's Sound section (C1): one switch per sound track (Microphone / Mac sound, or "Video sound"
-/// for an imported video). Off = muted in the preview and the export. Undoable. Only shown when the video has sound.
+/// The Style panel's Sound tab (C1): one switch per sound track (Microphone / Mac sound, or "Video sound"
+/// for an imported video). Muted = silent in the preview and the export. Undoable. Only shown when the video has sound.
 struct SoundSection: View {
     @EnvironmentObject private var model: EditorModel
 
     var body: some View {
-        PanelSection("Sound") {
+        VStack(alignment: .leading, spacing: Theme.s4) {
             ForEach(model.soundTracks, id: \.index) { track in
-                HStack(spacing: Theme.s2) {
-                    Image(systemName: icon(track)).font(.system(size: 12, weight: .light)).frame(width: 16)
-                        .foregroundStyle(Theme.secondaryText)
-                    Text(track.name).font(Theme.fontCallout).foregroundStyle(Theme.secondaryText)
-                    Spacer()
-                    PanelSwitch(isOn: Binding(get: { !track.muted }, set: { on in model.setMuted(!on, track: track.index) }))
-                        .accessibilityLabel(track.name)
-                }
-                .help(track.muted ? "\(track.name) is muted: it isn't heard in the preview or the export"
-                                  : "Switch off to mute \(track.name.lowercased()) in the preview and the export")
+                PanelOnOff(title: track.name, icon: icon(track),
+                           isOn: Binding(get: { !track.muted }, set: { on in model.setMuted(!on, track: track.index) }),
+                           onWord: "On", offWord: "Muted")
+                    .help(track.muted ? "\(track.name) is muted: it isn't heard in the preview or the export"
+                                      : "Choose Muted to silence \(track.name.lowercased()) in the preview and the export")
             }
         }
     }

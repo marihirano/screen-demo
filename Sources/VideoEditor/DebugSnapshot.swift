@@ -71,9 +71,9 @@ enum DebugSnapshot {
             var cameraView: NSView?
             if env["VET_SNAPSHOT_CURSOR"] != nil {
                 model.styleTab = .cursor
-                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 520)
+                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 620)
                     .background(Theme.panelFill).environmentObject(model))
-                let w = NSWindow(contentRect: NSRect(x: -2000, y: 0, width: Theme.panelWidth, height: 520), styleMask: .borderless, backing: .buffered, defer: false)
+                let w = NSWindow(contentRect: NSRect(x: -2000, y: 0, width: Theme.panelWidth, height: 620), styleMask: .borderless, backing: .buffered, defer: false)
                 w.contentView = host; w.orderBack(nil)
                 cursorView = host
             }
@@ -84,21 +84,20 @@ enum DebugSnapshot {
                 if cam == "hidden" { model.updateCameraLook { $0.show = false } }
                 if cam == "square" { model.updateCameraLook { $0.shape = .roundedSquare; $0.corner = .topRight; $0.border = 4 } }
                 model.styleTab = .camera
-                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 640)
+                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 760)
                     .background(Theme.panelFill).environmentObject(model))
-                let w = NSWindow(contentRect: NSRect(x: -2600, y: 0, width: Theme.panelWidth, height: 640), styleMask: .borderless, backing: .buffered, defer: false)
+                let w = NSWindow(contentRect: NSRect(x: -2600, y: 0, width: Theme.panelWidth, height: 760), styleMask: .borderless, backing: .buffered, defer: false)
                 w.contentView = host; w.orderBack(nil)
                 cameraView = host
             }
-            // VET_SNAPSHOT_SOUND=1 draws the Style panel's General tab on its own, tall enough to show the Sound
-            // section (`…-style.png`); VET_SNAPSHOT_SOUND=muted mutes the first track first.
+            // VET_SNAPSHOT_SOUND=1 draws the Style panel's Sound tab on its own (`…-style.png`); VET_SNAPSHOT_SOUND=muted mutes the first track first.
             var styleView: NSView?
             if let sound = env["VET_SNAPSHOT_SOUND"] {
                 if sound == "muted" { model.setMuted(true, track: 0) }
-                model.styleTab = .general
-                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 980)
+                model.styleTab = .sound
+                let host = NSHostingView(rootView: InspectorView().frame(width: Theme.panelWidth, height: 620)
                     .background(Theme.panelFill).environmentObject(model))
-                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: Theme.panelWidth, height: 980), styleMask: .borderless, backing: .buffered, defer: false)
+                let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: Theme.panelWidth, height: 620), styleMask: .borderless, backing: .buffered, defer: false)
                 w.contentView = host; w.orderBack(nil)
                 styleView = host
             }
