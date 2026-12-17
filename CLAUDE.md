@@ -247,7 +247,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
-- **2026-12-17** — App icon: made a design canvas with 20 icon ideas, 10 Glass window gradients and 6 window sizes; Mari picked C. Redrew the icon, removed it from the empty screen, smaller 75% text and roomier buttons there. App rebuilt; empty-screen snapshots (light, dark) checked. Then rebuilt the first screen from Mari's mockup (Start recording + "or drag and drop a video", line at 50%); then every button's corners to 4 pt. Snapshots checked (first screen light/dark, clip panel, export window, area card). Not committed.
+- **2026-12-17** — App icon: made a design canvas with 20 icon ideas, 10 Glass window gradients and 6 window sizes; Mari picked C. Redrew the icon, removed it from the empty screen, smaller 75% text and roomier buttons there. App rebuilt; empty-screen snapshots (light, dark) checked. Then rebuilt the first screen from Mari's mockup (Start recording + "or drag and drop a video", line at 50%); then every button's corners to 4 pt. Snapshots checked (first screen light/dark, clip panel, export window, area card). Committed and pushed (Mari asked).
 
 - **2026-12-17** — Area card: 80 pt clearance under the control before it goes inside the area (Mari's clarification). Builds. Committed on branch; not merged.
 
