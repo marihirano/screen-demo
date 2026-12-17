@@ -128,6 +128,8 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-17** — **"Wallpaper" is removed from the Background choices (Mari).** The choices are now Gradient, Color, Image, None. The wallpaper drawing code stays, so an older project saved with a wallpaper background still opens and draws it (the panel then shows no choice lit until another is picked). *Why:* Mari's request.
+
 - **2026-12-17** — **Every button has 4 pt corners (Mari; was 6).** New `Theme.radiusButton` = 4, used by `PrimaryButtonStyle`, `QuietButtonStyle`, `ChoiceButton` (choice pills, incl. the export window's), `ToolButton`, the shape dropdown, the recording control's buttons, the area card's drop-downs and its Start recording. Claude's call: only buttons change; swatches, slider tracks, timeline bars, the size boxes (text fields), the position picker and the size label while drawing an area keep `Theme.radius` = 6. *Why:* Mari's request.
 - **2026-12-17** — **New app icon: "Glass window", teal to navy, window at 75% (Mari picked C from the icon canvas).** A rounded square with a two-colour gradient (#12B5C2 top-left to #0E1430 bottom-right) and a small see-through window in the middle (white 20%, 60% white edge, three dots, white play triangle). Replaces the Aurora window + purple zoom ring. `scripts/make-icon.swift` (`windowScale`). Mari also asked for a two-colour-only gradient. *Why:* Mari's pick.
 - **2026-12-17** — **First screen rebuilt from Mari's mockup:** one teal **Start recording** button (record icon, 13 pt words, 28 pt padding left/right and 11 pt top/bottom, 10 pt from icon to words, 4 pt corners like every button; `Theme.emptyStateButtonPadding*`, `emptyStateIconGap`; `PrimaryButtonStyle` now takes `horizontalPadding` / `verticalPadding`) and **"or drag and drop a video"** 20 pt below it at 50% (Mari). Gone: the app icon, the old headline, the Choose a File button (File › Open… ⌘O still opens videos) and the always-on dashed outline (it now appears only while a file is dragged over). This replaces the same day's first pass (smaller 75% headline, 2 pt roomier buttons). Claude's calls: the line is 50% of the text colour (`Theme.emptyStateLineOpacity`; Mari asked, after a first try with `Theme.secondaryText`); "Start recording" in sentence case, like the area card. *Why:* Mari's mockup.
@@ -246,6 +248,8 @@ Newest first. Each entry: date, decision, reason.
 ## Session log
 
 Newest first. One or two lines per session.
+
+- **2026-12-17** — On `main` (Mari): removed Wallpaper from the Background choices. Builds; app rebuilt. Not pushed.
 
 - **2026-12-17** — App icon: made a design canvas with 20 icon ideas, 10 Glass window gradients and 6 window sizes; Mari picked C. Redrew the icon, removed it from the empty screen, smaller 75% text and roomier buttons there. App rebuilt; empty-screen snapshots (light, dark) checked. Then rebuilt the first screen from Mari's mockup (Start recording + "or drag and drop a video", line at 50%); then every button's corners to 4 pt. Snapshots checked (first screen light/dark, clip panel, export window, area card). Committed and pushed (Mari asked).
 

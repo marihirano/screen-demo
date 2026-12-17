@@ -75,7 +75,7 @@ struct InspectorView: View {
     // MARK: Background
 
     @ViewBuilder private var backgroundControls: some View {
-        ChoiceButtons(choices: [BackgroundKind.gradient, .wallpaper, .solid, .image, .none],
+        ChoiceButtons(choices: [BackgroundKind.gradient, .solid, .image, .none],
                       isSelected: { style.kind == $0 },
                       label: { k in
                           switch k {
