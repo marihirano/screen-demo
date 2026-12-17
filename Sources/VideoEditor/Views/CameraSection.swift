@@ -17,7 +17,7 @@ struct CameraSection: View {
                     PanelNote("The camera's video is missing from this project, so its bubble can't be shown.")
                 }
             }
-            switchRow("Show camera", isOn: look.show) { v in model.updateCameraLook { $0.show = v } }
+            PanelOnOff(title: "Show camera", isOn: Binding(get: { look.show }, set: { v in model.updateCameraLook { $0.show = v } }), onWord: "Show", offWord: "Hide")
             Group {
                 VStack(alignment: .leading, spacing: Theme.s2) {
                     label("Shape")
@@ -34,7 +34,7 @@ struct CameraSection: View {
                           value: binding(\.border), range: Settings.cameraBorderWidthRange)
                 SliderRow(title: "Shadow", valueText: "\(Int((look.shadow * 100).rounded()))%",
                           value: binding(\.shadow), range: 0...1)
-                switchRow("Mirror", isOn: mirrored) { model.setCameraMirrored($0) }
+                PanelOnOff(title: "Mirror", isOn: Binding(get: { mirrored }, set: { model.setCameraMirrored($0) }), onWord: "On", offWord: "Off")
                     .help("Show the camera like a mirror (the recorded file isn't changed)")
             }
             .disabled(!look.show)
@@ -52,14 +52,6 @@ struct CameraSection: View {
         Text(text).font(Theme.fontCallout).foregroundStyle(Theme.secondaryText)
     }
 
-    private func switchRow(_ title: String, isOn: Bool, set: @escaping (Bool) -> Void) -> some View {
-        HStack {
-            label(title)
-            Spacer()
-            PanelSwitch(isOn: Binding(get: { isOn }, set: set))
-        }
-    }
-
     private func binding(_ path: WritableKeyPath<CameraLook, Double>) -> Binding<Double> {
         Binding(get: { look[keyPath: path] }, set: { v in model.updateCameraLook { $0[keyPath: path] = v } })
     }
@@ -74,8 +66,13 @@ struct CornerPicker: View {
     @State private var hovered: CameraLook.Corner?
 
     var body: some View {
+        // Full panel width, as tall as the video's shape asks for (capped for 9:16).
         let height: CGFloat = 64
         let width = min(max(height * aspect, 40), 120)
+        picture.frame(width: width, height: height)
+    }
+
+    private var picture: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.controlFill)
             RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Theme.hairline)
@@ -96,7 +93,6 @@ struct CornerPicker: View {
                 .padding(Theme.s1)
             }
         }
-        .frame(width: width, height: height)
     }
 
     private func isLeft(_ c: CameraLook.Corner) -> Bool { c == .topLeft || c == .bottomLeft }
