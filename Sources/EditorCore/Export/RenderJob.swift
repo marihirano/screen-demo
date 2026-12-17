@@ -35,7 +35,7 @@ final class RenderJob {
     let renderer: FrameRenderer
     let timeMap: TimeMap
     /// The edited sound for an MP4 (nil = silent).
-    var sound: (AVComposition, AVAudioMix)?
+    var sound: [[Float]]?
     /// The camera's video (C3), when the project has a camera, its bubble is shown and its file was found.
     var camera: (asset: AVAsset, track: AVAssetTrack)?
 
