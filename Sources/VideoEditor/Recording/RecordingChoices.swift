@@ -2,96 +2,95 @@ import AppKit
 import EditorCore
 import SwiftUI
 
-// The area card's recording choices (C1 sound, C2 camera), kept together in one file so they're easy to restyle
-// when Mari's camera and microphone mockup arrives. Each choice is a full-width row in the card's look:
-// 12 pt text, 13 pt icons, dimmed with a slashed icon when off, a small up-down chevron when it opens a menu.
+// The area card's recording choices (C1 sound, C2 camera), kept together in one file so they're easy to restyle.
 
-/// The card's choices, one row each with a thin line between: camera, microphone, Mac sound.
+/// The card's choices, one row each (Mari's mockup, 2026-12-17): the name on the left in the secondary colour,
+/// a drop-down field on the right showing the current choice (or "Off", dimmed).
 struct RecordingChoices: View {
     @ObservedObject var recorder: RecordingController
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: Theme.s4) {
             cameraRow
-            divider
             microphoneRow
-            divider
-            row(isOn: recorder.recordSystemSound) {
-                recorder.recordSystemSound.toggle()
-            } label: {
-                ChoiceRowLabel(icon: recorder.recordSystemSound ? "speaker.wave.2.fill" : "speaker.slash", title: "Mac sound",
-                               isOn: recorder.recordSystemSound, showsMenu: false)
-            }
-            .help("Record what the Mac plays (videos, apps), but not this app" + (recorder.recordSystemSound ? " (on)" : " (off)"))
-            .accessibilityLabel("Mac sound")
+            soundRow
         }
     }
-
-    private var divider: some View { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1) }
 
     /// A menu with "No camera" and every connected camera. Remembered between takes.
     private var cameraRow: some View {
         let cam = recorder.chosenCamera
-        return row(isOn: cam != nil) {
-            PopUpMenu.show([PopUpMenu.Item(title: "No camera", checked: cam == nil) { recorder.chooseCamera(nil) }]
-                + (recorder.cameras.isEmpty ? [PopUpMenu.Item(title: "No camera connected", checked: false, enabled: false) {}] : [])
-                + recorder.cameras.map { c in PopUpMenu.Item(title: c.name, checked: c.id == cam?.id) { recorder.chooseCamera(c.id) } },
-                separatorAfterFirst: true)
-        } label: {
-            ChoiceRowLabel(icon: cam == nil ? "video.slash" : "video.fill", title: cam?.name ?? "No camera", isOn: cam != nil, showsMenu: true)
+        return CardRow(title: "Camera") {
+            DropdownField(text: cam?.name ?? "Off", isOn: cam != nil) {
+                PopUpMenu.show([PopUpMenu.Item(title: "No camera", checked: cam == nil) { recorder.chooseCamera(nil) }]
+                    + (recorder.cameras.isEmpty ? [PopUpMenu.Item(title: "No camera connected", checked: false, enabled: false) {}] : [])
+                    + recorder.cameras.map { c in PopUpMenu.Item(title: c.name, checked: c.id == cam?.id) { recorder.chooseCamera(c.id) } },
+                    separatorAfterFirst: true)
+            }
         }
         .help(cam == nil ? "Record your camera too: pick one" : "Recording \(cam!.name). Click to change or switch off.")
-        .accessibilityLabel("Camera")
     }
 
-    /// With one microphone: a switch, as in C1. With more: a menu ("No microphone", then each one) showing its name.
-    @ViewBuilder private var microphoneRow: some View {
+    /// A menu ("No microphone", then each one) showing the chosen one's name.
+    private var microphoneRow: some View {
         let on = recorder.recordMicrophone
-        if recorder.microphones.count > 1 {
-            let chosen = recorder.chosenMicrophone
-            row(isOn: on) {
+        let chosen = recorder.chosenMicrophone
+        return CardRow(title: "Microphone") {
+            DropdownField(text: on ? (chosen?.name ?? "Default") : "Off", isOn: on) {
                 PopUpMenu.show([PopUpMenu.Item(title: "No microphone", checked: !on) { recorder.chooseMicrophone(nil) }]
                     + recorder.microphones.map { m in PopUpMenu.Item(title: m.name, checked: on && m.id == chosen?.id) { recorder.chooseMicrophone(m.id) } },
                     separatorAfterFirst: true)
-            } label: {
-                ChoiceRowLabel(icon: on ? "mic.fill" : "mic.slash", title: on ? (chosen?.name ?? "Microphone") : "No microphone", isOn: on, showsMenu: true)
             }
-            .help(on ? "Recording your voice from \(chosen?.name ?? "the microphone"). Click to change or switch off." : "Microphone off. Click to pick one.")
-            .accessibilityLabel("Microphone")
-        } else {
-            row(isOn: on) { recorder.recordMicrophone.toggle() } label: {
-                ChoiceRowLabel(icon: on ? "mic.fill" : "mic.slash", title: "Microphone", isOn: on, showsMenu: false)
-            }
-            .help("Record your voice from the Mac's microphone" + (on ? " (on)" : " (off)"))
-            .accessibilityLabel("Microphone")
         }
+        .help(on ? "Recording your voice from \(chosen?.name ?? "the microphone"). Click to change or switch off." : "Microphone off. Click to pick one.")
     }
 
-    private func row<L: View>(isOn: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> L) -> some View {
-        Button(action: action) { label().padding(.horizontal, Theme.s4) }
-            .buttonStyle(.plain)
-            .accessibilityValue(isOn ? "On" : "Off")
+    private var soundRow: some View {
+        let on = recorder.recordSystemSound
+        return CardRow(title: "System sound") {
+            DropdownField(text: on ? "On" : "Off", isOn: on) {
+                PopUpMenu.show([PopUpMenu.Item(title: "Off", checked: !on) { recorder.recordSystemSound = false },
+                                PopUpMenu.Item(title: "On", checked: on) { recorder.recordSystemSound = true }])
+            }
+        }
+        .help("Record what the Mac plays (videos, apps), but not this app" + (on ? " (on)" : " (off)"))
     }
 }
 
-/// One choice's look: icon, name, and a small up-down chevron when it opens a menu.
-private struct ChoiceRowLabel: View {
-    let icon: String
+/// A card row: its name on the left in the secondary colour, its control filling the right.
+struct CardRow<Control: View>: View {
     let title: String
-    let isOn: Bool
-    let showsMenu: Bool
+    @ViewBuilder let control: () -> Control
 
     var body: some View {
         HStack(spacing: Theme.s2) {
-            Image(systemName: icon).font(.system(size: 13)).frame(width: 18)
-            Text(title).font(Theme.fontCallout).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: Theme.s2)
-            if showsMenu { Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .light)).opacity(0.7) }
+            Text(title).font(Theme.fontBody).foregroundStyle(Color.white.opacity(0.55))
+                .frame(width: 124, alignment: .leading)
+            control().frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .opacity(isOn ? 1 : 0.45)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, Theme.s3)
-        .contentShape(Rectangle())
+    }
+}
+
+/// A drop-down field: the current choice and a down chevron on a slightly lighter fill. Dimmed when it says Off.
+private struct DropdownField: View {
+    let text: String
+    let isOn: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Theme.s2) {
+                Text(text).font(Theme.fontBody).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: Theme.s2)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .light)).opacity(0.7)
+            }
+            .opacity(isOn ? 1 : 0.45)
+            .padding(.horizontal, Theme.s3).padding(.vertical, Theme.s2)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Color.white.opacity(0.07)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

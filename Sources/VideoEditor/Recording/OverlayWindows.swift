@@ -283,33 +283,41 @@ private struct AreaCard: View {
     private enum Field { case width, height }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: Theme.s2) {
-                box($w, .width)
-                Text("×").font(Theme.fontBody)
-                box($h, .height)
+        VStack(spacing: Theme.s4) {
+            // Mari's mockup (2026-12-17): the choices in a dark card, Start recording as its own button below.
+            VStack(spacing: Theme.s4) {
+                CardRow(title: "Size") {
+                    HStack(spacing: Theme.s2) {
+                        box($w, .width)
+                        Text("x").font(Theme.fontBody).foregroundStyle(Color.white.opacity(0.55))
+                        box($h, .height)
+                        Text("px").font(Theme.fontBody).foregroundStyle(Color.white.opacity(0.55))
+                    }
+                }
+                RecordingChoices(recorder: RecordingController.shared)
             }
-            .padding(.vertical, Theme.s3)
-            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
-            RecordingChoices(recorder: RecordingController.shared)
-            Rectangle().fill(Color.white.opacity(0.12)).frame(height: 1)
+            .padding(Theme.s4)
+            .foregroundStyle(Color.white.opacity(0.92))
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.2, opacity: 0.97)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.08)))
+            .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+
             Button(action: record) {
                 HStack(spacing: Theme.s3) {
-                    Image(systemName: "video.fill").font(.system(size: 15))
-                    Text("Record Video").font(Theme.fontBody)
-                    Spacer(minLength: Theme.s4)
-                    Image(systemName: "return").font(.system(size: 12, weight: .light)).opacity(0.7)
+                    Image(systemName: "record.circle").font(.system(size: 16, weight: .light))
+                    Text("Start recording").font(Theme.fontBody)
+                    Image(systemName: "return").font(.system(size: 12, weight: .light)).opacity(0.6)
                 }
-                .padding(.horizontal, Theme.s4).padding(.vertical, Theme.s3)
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Theme.s4)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.accent))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
         }
-        .foregroundStyle(Color.white.opacity(0.92))
-        .frame(width: 256)   // was 230; wider for camera and microphone names (C2)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.2, opacity: 0.97)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.08)))
-        .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+        .frame(width: 354)
         .padding(20)   // room for the shadow
         .onAppear(perform: sync)
         .onChange(of: model.width) { sync() }
@@ -338,7 +346,7 @@ private struct AreaCard: View {
                 focus = field == .width ? .height : .width
                 return .handled
             }
-            .frame(width: 76).padding(.vertical, Theme.s1 + 1)
+            .frame(width: 68).padding(.vertical, Theme.s2)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Color.white.opacity(field == focus ? 0.14 : 0.07)))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(Color(nsColor: .controlAccentColor), lineWidth: field == focus ? 1.5 : 0))
     }
