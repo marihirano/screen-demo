@@ -65,6 +65,7 @@ enum SoundChecks {
     }
 
     static func run(tmp: URL) async throws {
+        StretchChecks.run()
         print("Sound (C1)")
         // Project file: the sound tracks' mute switches, and older files.
         do {
@@ -117,23 +118,41 @@ enum SoundChecks {
         check(loud.allSatisfy { $0 > 0.7 } && quiet.allSatisfy { $0 == 0 }, "sound wave is high at a beep and flat in silence (\(loud), \(quiet))")
         check(wave.columns(from: 0, to: 1, count: 4, muted: { _ in true }).isEmpty, "a muted track draws no wave")
 
-        // Preview: volumes on the recording's own clock.
+        // The rendered sound (what the preview plays and the export encodes): in the finished video's time.
         let asset = AVURLAsset(url: source)
-        let tracks = try await asset.loadTracks(withMediaType: .audio)
-        let pm = SoundMix.playbackMix(tracks: tracks, timeline: edited.timeline, map: map)
-        func ramp(_ t: Double) -> (Float, Float)? {
-            var a: Float = 0, b: Float = 0, r = CMTimeRange()
-            return pm.inputParameters.first?.getVolumeRamp(for: CMTime(seconds: t, preferredTimescale: 48_000), startVolume: &a, endVolume: &b, timeRange: &r) == true ? (a, b) : nil
+        let decoded = try await SoundRender.decode(asset: asset)
+        check(decoded.count == 1 && decoded[0].count > 280_000, "the sound track is read into memory")
+        let rendered = SoundRender.render(tracks: decoded, timeline: edited.timeline, map: map, offset: info.start)
+        check(rendered != nil && rendered![0].count == Int((4.35 * 48_000).rounded()) && rendered!.count == 2, "rendered sound is exactly as long as the finished video, in stereo")
+        if let r = rendered {
+            var report = "", ok = true
+            for want in [0.5, 2.5, 3.225] {
+                let got = onset(r[0], after: want - 0.06) ?? -1
+                report += String(format: " %.3f→%.3f", want, got)
+                if abs(got - want) > 0.02 { ok = false }
+            }
+            check(ok, "rendered beeps land at the right moments after a deleted clip and in a 4× clip (want→got:\(report))")
+            let p4r = pitch(r[0], 3.25, 3.28)
+            check(abs(p4r - 1000) < 150, "rendered 4× clip keeps the pitch (\(Int(p4r)) Hz)")
+            check(r[0] == r[1], "a mono recording plays the same on both sides")
+            // The preview plays this through a file: it must come back with the same length and sound.
+            let previewFile = tmp.appendingPathComponent("preview-sound.caf")
+            try SoundRender.writeFile(r, to: previewFile)
+            let back = try await samples(previewFile)
+            let backLen = try await duration(previewFile, .audio)
+            check(backLen.map { abs($0 - 4.35) < 0.01 } == true && rms(back, 2.5, 2.7) > 0.2 && rms(back, 2.0, 2.4) < 0.01 && (onset(back, after: 2.44).map { abs($0 - 2.5) < 0.005 } ?? false),
+                  "the preview's sound file reads back as long as the render, with the beep in the same place (\(backLen ?? -1) s)")
         }
-        check(ramp(2.995).map { $0 == (1, 0) } == true && ramp(3.62).map { $0 == (0, 1) } == true,
-              "preview fades out before the deleted part and in after it (longer in source time in the 4× clip)")
-        func steady(_ t: Double) -> Bool { ramp(t).map { $0 == (1, 1) } ?? true }   // a steady volume reads as 1 → 1
-        check(steady(1.0) && steady(1.5) && steady(5.0), "preview doesn't fade inside kept parts or where a clip was only split \(String(describing: ramp(1.0)))")
-        check(pm.inputParameters.first?.audioTimePitchAlgorithm == .timeDomain, "preview uses the speech-friendly stretch above 2× (spectral turned robotic)")
-        let slowMap = TimeMap(timeline: Timeline(), sourceDuration: info.duration)
-        check(SoundMix.pitchAlgorithm(for: slowMap) == .spectral, "plain speed keeps the spectral stretch")
-        var twice = edited.timeline; twice.setRate(2, ofClip: 2, sourceDuration: info.duration)
-        check(SoundMix.pitchAlgorithm(for: TimeMap(timeline: twice, sourceDuration: info.duration)) == .timeDomain, "2× uses the speech-friendly stretch too (spectral sounded robotic at 1.5×)")
+        var mutedTL = edited.timeline; mutedTL.audioTracks = [AudioTrack(index: 0, kind: .microphone, muted: true)]
+        check(SoundRender.render(tracks: decoded, timeline: mutedTL, map: map, offset: info.start) == nil, "a muted track renders nothing")
+        // A sped-up FIRST clip used to be left unstretched in the export (an empty track's end time is invalid, not 0).
+        var firstFast = Project(source: info.sourceVideo)
+        firstFast.timeline.split(atOutput: 3.0, sourceDuration: info.duration)
+        firstFast.timeline.setRate(2, ofClip: 0, sourceDuration: info.duration)
+        let fastMap = TimeMap(project: firstFast, sourceDuration: info.duration)
+        let fastSound = SoundRender.render(tracks: decoded, timeline: firstFast.timeline, map: fastMap, offset: info.start)
+        check(fastSound.map { abs(Double($0[0].count) / 48_000 - 4.5) < 0.001 } == true, "a sped-up first clip is stretched too (3 s at 2× + 3 s = 4.5 s)")
+        check(fastSound.flatMap { onset($0[0], after: 0.19) }.map { abs($0 - 0.25) < 0.02 } == true, "…and its beep (0.5 s) lands at 0.25 s")
 
         // Export.
         let out = tmp.appendingPathComponent("sound-edited.mp4")

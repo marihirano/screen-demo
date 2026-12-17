@@ -45,7 +45,8 @@ public final class Exporter: @unchecked Sendable {
             if let t = try? await cam.loadTracks(withMediaType: .video).first { job.camera = (cam, t) }
         }
         if job.project.output.format == .mp4 {
-            job.sound = try await SoundMix.exportComposition(asset: asset, timeline: project.timeline, map: job.timeMap, offset: info.start)
+            let decoded = try await SoundRender.decode(asset: asset)
+            job.sound = SoundRender.render(tracks: decoded, timeline: project.timeline, map: job.timeMap, offset: info.start)
         }
         return job
     }
@@ -85,7 +86,7 @@ public final class Exporter: @unchecked Sendable {
                                                            sourcePixelBufferAttributes: EncoderSettings.pixelBuffers(for: output))
         guard writer.canAdd(input) else { throw ExportError.cannotWrite("The encoder refused the settings.") }
         writer.add(input)
-        let sound = try job.sound.map { try SoundFeeder(composition: $0.0, mix: $0.1, length: job.timeMap.outputDuration, pitch: SoundMix.pitchAlgorithm(for: job.timeMap), writer: writer) }
+        let sound = try job.sound.map { try SoundFeeder(sound: $0, writer: writer) }
         guard writer.startWriting() else { throw ExportError.cannotWrite(writer.error?.localizedDescription ?? "") }
         writer.startSession(atSourceTime: .zero)
 
@@ -148,23 +149,17 @@ public final class Exporter: @unchecked Sendable {
     }
 }
 
-/// Feeds the edited sound to the MP4 writer on its own queue while the video frames are drawn.
+/// Feeds the edited sound (rendered by `SoundRender`) to the MP4 writer on its own queue while the video frames are drawn.
 final class SoundFeeder: @unchecked Sendable {
-    private let reader: AVAssetReader
-    private let output: AVAssetReaderAudioMixOutput
+    private let sound: [[Float]]
     let input: AVAssetWriterInput
     private let queue = DispatchQueue(label: "video-editor.export-sound")
     private let done = DispatchGroup()
+    private let lock = NSLock()
+    private var stopped = false
 
-    init(composition: AVComposition, mix: AVAudioMix, length: Double, pitch: AVAudioTimePitchAlgorithm = SoundMix.pitchAlgorithm, writer: AVAssetWriter) throws {
-        do { reader = try AVAssetReader(asset: composition) } catch { throw Exporter.ExportError.cannotRead(error.localizedDescription) }
-        output = AVAssetReaderAudioMixOutput(audioTracks: composition.tracks(withMediaType: .audio), audioSettings: SoundMix.pcmSettings)
-        output.audioMix = mix
-        output.audioTimePitchAlgorithm = pitch
-        output.alwaysCopiesSampleData = true   // the limiter below changes the samples in place
-        reader.add(output)
-        // Exactly as long as the video (the sound track can run a little longer or shorter).
-        reader.timeRange = CMTimeRange(start: .zero, duration: SoundMix.time(length))
+    init(sound: [[Float]], writer: AVAssetWriter) throws {
+        self.sound = sound
         input = AVAssetWriterInput(mediaType: .audio, outputSettings: SoundMix.aacSettings)
         input.expectsMediaDataInRealTime = false
         guard writer.canAdd(input) else { throw Exporter.ExportError.cannotWrite("The sound encoder refused the settings.") }
@@ -173,16 +168,17 @@ final class SoundFeeder: @unchecked Sendable {
 
     /// Call after the writer has started.
     func start(isCancelled: @escaping @Sendable () -> Bool) {
-        guard reader.startReading() else { input.markAsFinished(); return }
         done.enter()
+        var at = 0
         var finished = false
+        let total = sound[0].count, chunk = 4096
         input.requestMediaDataWhenReady(on: queue) { [self] in
             guard !finished else { return }
             while input.isReadyForMoreMediaData {
-                if isCancelled() { finish(); return }
-                guard let buffer = output.copyNextSampleBuffer() else { finish(); return }
-                SoundMix.softLimit(buffer)
-                if !input.append(buffer) { finish(); return }
+                if isCancelled() || lock.withLock({ stopped }) || at >= total { finish(); return }
+                let n = min(chunk, total - at)
+                guard let buffer = SoundRender.sampleBuffer(sound, from: at, count: n), input.append(buffer) else { finish(); return }
+                at += n
             }
             func finish() { finished = true; input.markAsFinished(); done.leave() }
         }
@@ -190,5 +186,5 @@ final class SoundFeeder: @unchecked Sendable {
 
     func waitUntilDone() { done.wait() }
 
-    func cancel() { reader.cancelReading() }
+    func cancel() { lock.withLock { stopped = true } }
 }

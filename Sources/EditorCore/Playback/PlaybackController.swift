@@ -28,8 +28,8 @@ public final class PlaybackController: ObservableObject {
     public var soundTimeline = Timeline() {
         didSet { if oldValue.audioTracks != soundTimeline.audioTracks { updateSound() } }
     }
-    /// The recording's sound tracks, once loaded.
-    private var audioTracks: [AVAssetTrack] = []
+    /// The edited sound, rendered ahead and played beside the (muted) video.
+    private let sound = SoundPreview()
 
     public let player = AVPlayer()
     private var videoOutput: AVPlayerItemVideoOutput?
@@ -43,12 +43,14 @@ public final class PlaybackController: ObservableObject {
 
     public init() {
         player.actionAtItemEnd = .pause
+        player.isMuted = true   // the sound comes from `sound`, which has the edits (cuts, speed, volume) built in
+        sound.outputTime = { [weak self] in self?.outputTime ?? 0 }
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.currentTime = t.seconds
                 if !self.isSkimming { self.playheadTime = t.seconds }
-                if self.isPlaying { self.followTimeline() }
+                if self.isPlaying { self.followTimeline(); self.sound.sync(toOutput: self.outputTime) }
             }
         }
     }
@@ -68,21 +70,14 @@ public final class PlaybackController: ObservableObject {
     public func load(_ info: VideoInfo) {
         let asset = AVURLAsset(url: info.url)
         let item = AVPlayerItem(asset: asset)
-        item.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm   // sped-up clips keep the voice's pitch
-        audioTracks = []
-        Task { [weak self] in
-            let tracks = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
-            guard let self, self.player.currentItem === item else { return }
-            self.audioTracks = tracks
-            self.updateSound()
-        }
+        sound.load(asset: asset, offset: info.start) { [weak self] in self?.updateSound() }
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: VideoInfo.decodeSettings)
         item.add(output)
         videoOutput = output
         lastFrame = nil
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isPlaying = false }
+            MainActor.assumeIsolated { self?.isPlaying = false; self?.sound.pause() }
         }
         player.replaceCurrentItem(with: item)
         duration = info.duration
@@ -116,10 +111,12 @@ public final class PlaybackController: ObservableObject {
         isPlaying = true
         followTimeline()
         if map == nil { player.play() }
+        sound.play(atOutput: outputTime)
     }
 
     public func pause() {
         player.pause()
+        sound.pause()
         isPlaying = false
     }
 
@@ -131,6 +128,7 @@ public final class PlaybackController: ObservableObject {
         currentTime = s
         playheadTime = s
         player.seek(to: CMTime(seconds: s, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        sound.seek(toOutput: outputTime)
     }
 
     /// While playing: skip removed parts, use the right speed, stop at the end.
@@ -146,12 +144,10 @@ public final class PlaybackController: ObservableObject {
         if player.rate != rate { player.rate = rate }
     }
 
-    /// Volumes for the current edits: silent in deleted parts, short fades at jumps, muted tracks off.
+    /// Renders the sound for the current edits again (cuts, speed, muted tracks, volumes).
     private func updateSound() {
-        guard let item = player.currentItem, !audioTracks.isEmpty, duration > 0 else { return }
-        let map = timeMap ?? TimeMap(timeline: Timeline(), sourceDuration: duration)
-        item.audioMix = SoundMix.playbackMix(tracks: audioTracks, timeline: soundTimeline, map: map)
-        item.audioTimePitchAlgorithm = SoundMix.pitchAlgorithm(for: map)
+        guard duration > 0 else { return }
+        sound.update(timeline: soundTimeline, map: timeMap ?? TimeMap(timeline: Timeline(), sourceDuration: duration))
     }
 
     /// Exact-time callbacks at the end of every kept piece, so cuts are jumped over promptly

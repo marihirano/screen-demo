@@ -272,10 +272,12 @@ public enum Settings {
     /// than a comfortable voice). The slider goes from 0 to the maximum; other tracks default to 0.
     public static let defaultVoiceGainDB = 8.0
     public static let voiceGainRangeDB = 0.0...18.0
-    /// Above this speed the voice is time-stretched with the "time domain" method, which sounds more natural on speech
-    /// than the "spectral" one. Mari heard spectral as robotic above 2× and then at 1.5× too (2026-12-17), so this is
-    /// 1: any sped-up or slowed clip uses time domain (at exactly 1× nothing is stretched).
-    public static let soundSpectralMaxRate = 1.0
+    /// Our own speech stretch (`SpeechStretch`): the length of each overlapping piece, and how far (each way) a piece may
+    /// slide to line its wave up with the last one. The slide must cover at least one voice period (a deep voice, 100 Hz = 10 ms).
+    public static let stretchPieceSeconds = 0.025
+    public static let stretchSearchSeconds = 0.012
+    /// Preview: if the sound and the picture drift further apart than this (seconds), the sound jumps back to the picture.
+    public static let soundSyncSeconds = 0.06
     /// A soft limiter on the exported sound: samples above this level (0–1) are gently rounded off instead of clipping.
     public static let soundLimiterKnee = 0.7
     /// The loudest the limiter lets a sample get (about −1 dB), leaving room for the AAC encoder's overshoot.
