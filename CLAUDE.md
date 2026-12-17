@@ -127,6 +127,7 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-17** — **Voice stretch signed off (Mari: "it's fixed, good to go").** Sped-up voice no longer sounds robotic; our own speech stretch stays. *Why:* Mari's review.
 - **2026-12-17** — **Our own speech stretch replaces Apple's, in both preview and export (Claude's call, for Mari to judge by ear).** Mari heard the voice as robotic at 1.5× and above with both Apple methods. Measured on her real take: Apple's methods did keep the pitch, so the fault couldn't be pinned down by numbers, and the preview and the export used Apple's stretch in different ways. Now one renderer makes the sound for both (WSOLA, a classic speech method), so what she hears in the preview is what she exports. Found and fixed on the way: a sped-up first clip wasn't sped up in the export's sound at all. A/B files of her voice (old Apple vs new) at 1.25×, 1.5×, 2× and 4× are in the side-session notes folder `voice-ab/`. If it's still robotic, the next knobs are the piece length (`stretchPieceSeconds`, 25 ms) and the search range. *Why:* Mari's feedback.
 - **2026-12-17** — **The area card sits outside the area; Start recording is smaller (Mari's mockup).** Order tried: below the area (centred on it), above, right, left; only when the area is too big to leave room outside does the card go in the middle of the area. Always kept 8 pt inside the screen. The button is content-sized and centred under the card instead of full width. *Why:* Mari's request.
 
@@ -237,6 +238,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-17** — Mari signed off the voice stretch on `main`; docs updated. Not pushed.
 - **2026-12-17** — Voice stretch on branch `claude/voice-stretch-f4274d` (session started by the main session): measured Apple's stretch on Mari's take (pitch kept; first-clip bug found), wrote `SpeechStretch` (WSOLA) + `SoundRender` used by both export and preview (new `SoundPreview` player), 14 new checks, all checks pass, app rebuilt and opened on a copy of the take (preview sound file made, 17.94 s). A/B audio for Mari in the notes folder. Not heard by anyone yet. Merged into `main` (Mari asked) and the app rebuilt there; not pushed.
 - **2026-12-17** — Area card moved outside the area, smaller button (Mari). Builds; snapshot checked (card went to the right of a big area). Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 
@@ -340,7 +342,6 @@ Newest first. One or two lines per session.
 
 ## Open questions
 
-- **Voice stretch to try (2026-12-17):** first listen to `voice-ab/` (A = old Apple, B = new) at 1.25×, 1.5×, 2×, 4×; then in the app speed up one clip of a talking take to 1.5× and 2×, play it in the preview and export it. Listen for: robotic/buzzy or metallic voice, warble or echo on vowels, doubled or swallowed consonants, the voice staying in sync with the lips (camera bubble) after cuts, and clicks at cuts.
 - **C1 Sound to try (2026-12-14):** record a minute talking, cut a pause, speed up a part, export; judge sync, the voice at 2–4×, clicks at cuts, the wave's look, where the mute switches sit. If the mic records nothing, check System Settings › Privacy & Security › Microphone.
 - **C3 Camera bubble to try (2026-12-14):** open a recording made with the camera; try each shape, size and corner, the border and shadow, drag the bubble around the preview, add a zoom and a cut, switch to 9:16 and to no background, export. Judge the default size and place, whether the bubble should be able to sit anywhere (not only corners), the border colour (white only), and whether a "framing" control (move/zoom the face inside the bubble) is needed.
 - **Phase 3 defaults (2026-12-09):** system sound on/off by default [off]; bubble default [circle, bottom-left, ~20%]; mirror camera [on]; Mari's mockup of the recording card with camera/mic choices before C2. Order: QA re-run first, then C1 (Claude's assumption).
