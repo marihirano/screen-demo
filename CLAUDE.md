@@ -127,6 +127,8 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-17** — **Buttons match everywhere; no "…" on buttons (Mari).** Every teal button now uses `PrimaryButtonStyle` (same 6 pt corners, same `Theme.accent`): Record Screen, the Export / Done / OK buttons in the export window, the permission and camera help windows' buttons (they were macOS's own "prominent" buttons with bigger corners), and the area card's Start recording. The "…" is dropped from buttons: Record Screen, Choose a File, Choose / Change picture, Allow, Export (in the export window). **Menu items keep their "…"** (Open…, New Recording…, Export…), as Mac menus do. Claude's call: the system's unsaved-changes dialog keeps "Save…".
+
 - **2026-12-17** — **Area card placement, revised (Mari).** Below the area (centred) when the whole card and button fit under it; otherwise **inside the area at the top centre (12 pt from its top), with a darker shadow (60% instead of 35%)**; only if the area is too small to hold the card does it try above, right or left. This replaces the "outside unless too big" order from earlier today. Claude's reading of Mari's "less than 80 px left at the bottom": the card is about 350 pt tall, so it needs more than 80 px below to fit; whenever it doesn't fit, it goes inside. `AreaCardModel.inside`, `placeCard()`.
 
 - **2026-12-17** — **Voice stretch signed off (Mari: "it's fixed, good to go").** Sped-up voice no longer sounds robotic; our own speech stretch stays. *Why:* Mari's review.
@@ -239,6 +241,8 @@ Newest first. Each entry: date, decision, reason.
 ## Session log
 
 Newest first. One or two lines per session.
+
+- **2026-12-17** — One button style for all teal buttons; dropped "…" from buttons (Mari). Builds; first screen snapshot checked. Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 
 - **2026-12-17** — Area card goes inside the area (top centre, darker shadow) when it doesn't fit below. Builds; snapshots checked (low area, small corner area). Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 

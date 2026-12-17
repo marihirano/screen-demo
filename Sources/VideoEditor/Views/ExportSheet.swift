@@ -25,13 +25,13 @@ struct ExportSheet: View {
                 HStack {
                     Spacer()
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }.buttonStyle(QuietButtonStyle())
-                    Button("Done") { model.dismissExport() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                    Button("Done") { model.dismissExport() }.keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle())
                 }
             case .failed(let message):
                 Label("Export failed", systemImage: "exclamationmark.triangle.fill")
                     .font(Theme.fontBody).foregroundStyle(.orange)
                 Text(message).foregroundStyle(Theme.secondaryText)
-                HStack { Spacer(); Button("OK") { model.dismissExport() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large) }
+                HStack { Spacer(); Button("OK") { model.dismissExport() }.keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle()) }
             case nil:
                 EmptyView()
             }
@@ -76,7 +76,7 @@ private struct ExportOptions: View {
         HStack {
             Spacer()
             Button("Cancel") { model.dismissExport() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            Button("Export…") { model.confirmExport() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+            Button("Export") { model.confirmExport() }.keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle())
         }
     }
 

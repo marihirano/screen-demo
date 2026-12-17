@@ -42,8 +42,8 @@ private struct PermissionHelp: View {
         HStack {
             Spacer()
             Button("Cancel") { rec.setupShown = false }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
-            Button("Allow…") { rec.requestPermission() }
-                .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+            Button("Allow") { rec.requestPermission() }
+                .keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle())
         }
     }
 }
@@ -69,7 +69,7 @@ private struct CameraPermissionHelp: View {
             Spacer()
             Button("Record Without Camera") { rec.recordWithoutCamera() }.buttonStyle(QuietButtonStyle())
             Button("Open System Settings") { NSWorkspace.shared.open(CameraPermission.settingsURL) }
-                .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                .keyboardShortcut(.defaultAction).buttonStyle(PrimaryButtonStyle())
         }
     }
 }

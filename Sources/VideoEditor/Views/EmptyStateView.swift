@@ -15,10 +15,10 @@ struct EmptyStateView: View {
             Text(isTargeted ? "Drop to open" : "Record your screen, or drop a recording here")
                 .font(Theme.fontLarge)
             HStack(spacing: Theme.s3) {
-                Button { recorder.showSetup() } label: { Label("Record Screen…", systemImage: "record.circle") }
+                Button { recorder.showSetup() } label: { Label("Record Screen", systemImage: "record.circle") }
                     .buttonStyle(PrimaryButtonStyle())
                     .help("Record an area of the screen (\(GlobalHotKey.label) starts and stops it from any app)")
-                Button("Choose a File…") { Task { await model.showOpenPanel() } }
+                Button("Choose a File") { Task { await model.showOpenPanel() } }
                     .buttonStyle(QuietButtonStyle())
             }
             .padding(.top, Theme.s2)

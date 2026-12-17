@@ -115,7 +115,7 @@ struct InspectorView: View {
         case .solid:
             ColorPicker("Color", selection: colorBinding(\.background))
         case .image:
-            Button(style.imagePath == nil ? "Choose picture…" : "Change picture…") {
+            Button(style.imagePath == nil ? "Choose picture" : "Change picture") {
                 if let url = FilePanels.chooseBackgroundImage() {
                     model.updateStyle { $0.imagePath = url.path }
                 }
