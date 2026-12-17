@@ -129,7 +129,7 @@ Newest first. Each entry: date, decision, reason.
 
 - **2026-12-17** — **Buttons match everywhere; no "…" on buttons (Mari).** Every teal button now uses `PrimaryButtonStyle` (same 6 pt corners, same `Theme.accent`): Record Screen, the Export / Done / OK buttons in the export window, the permission and camera help windows' buttons (they were macOS's own "prominent" buttons with bigger corners), and the area card's Start recording. The "…" is dropped from buttons: Record Screen, Choose a File, Choose / Change picture, Allow, Export (in the export window). **Menu items keep their "…"** (Open…, New Recording…, Export…), as Mac menus do. Claude's call: the system's unsaved-changes dialog keeps "Save…".
 
-- **2026-12-17** — **Area card placement, revised (Mari).** Below the area (centred) when the whole card and button fit under it; otherwise **inside the area at the top centre (12 pt from its top), with a darker shadow (60% instead of 35%)**; only if the area is too small to hold the card does it try above, right or left. This replaces the "outside unless too big" order from earlier today. Claude's reading of Mari's "less than 80 px left at the bottom": the card is about 350 pt tall, so it needs more than 80 px below to fit; whenever it doesn't fit, it goes inside. `AreaCardModel.inside`, `placeCard()`.
+- **2026-12-17** — **Area card placement, revised (Mari).** Below the area (centred) when the whole card and button fit under it; otherwise **inside the area at the top centre (12 pt from its top), with a darker shadow (60% instead of 35%)**; only if the area is too small to hold the card does it try above, right or left. This replaces the "outside unless too big" order from earlier today. Rule (Mari clarified): the card + button go below only if **at least 80 pt stays free between the button's bottom and the screen's bottom** (`Settings.recordingCardBottomClearance`); less than that, they go inside. `AreaCardModel.inside`, `placeCard()`.
 
 - **2026-12-17** — **Voice stretch signed off (Mari: "it's fixed, good to go").** Sped-up voice no longer sounds robotic; our own speech stretch stays. *Why:* Mari's review.
 - **2026-12-17** — **Our own speech stretch replaces Apple's, in both preview and export (Claude's call, for Mari to judge by ear).** Mari heard the voice as robotic at 1.5× and above with both Apple methods. Measured on her real take: Apple's methods did keep the pitch, so the fault couldn't be pinned down by numbers, and the preview and the export used Apple's stretch in different ways. Now one renderer makes the sound for both (WSOLA, a classic speech method), so what she hears in the preview is what she exports. Found and fixed on the way: a sped-up first clip wasn't sped up in the export's sound at all. A/B files of her voice (old Apple vs new) at 1.25×, 1.5×, 2× and 4× are in the side-session notes folder `voice-ab/`. If it's still robotic, the next knobs are the piece length (`stretchPieceSeconds`, 25 ms) and the search range. *Why:* Mari's feedback.
@@ -241,6 +241,8 @@ Newest first. Each entry: date, decision, reason.
 ## Session log
 
 Newest first. One or two lines per session.
+
+- **2026-12-17** — Area card: 80 pt clearance under the control before it goes inside the area (Mari's clarification). Builds. Committed on branch; not merged.
 
 - **2026-12-17** — One button style for all teal buttons; dropped "…" from buttons (Mari). Builds; first screen snapshot checked. Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 

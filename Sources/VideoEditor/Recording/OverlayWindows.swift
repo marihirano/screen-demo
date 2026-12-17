@@ -167,8 +167,8 @@ private final class AreaPickerView: NSView {
         placeCard()
     }
 
-    /// The card sits just below the area, centred on it, when there's room (Mari, 2026-12-17). When the area is too
-    /// low on the screen for that, the card goes inside the area at the top centre, with a darker shadow so it
+    /// The card sits just below the area, centred on it, when its bottom stays at least 80 pt above the screen's
+    /// bottom (Mari, 2026-12-17). When the area is too low on the screen for that, the card goes inside the area at the top centre, with a darker shadow so it
     /// stands out on the picture. Only if the area is too small to hold it either does it go above, right or left.
     /// It's always kept on the screen (QA finding N1).
     private func placeCard() {
@@ -178,7 +178,7 @@ private final class AreaPickerView: NSView {
         let vw = card.frame.width - pad * 2, vh = card.frame.height - pad * 2   // the visible card
         var x = r.midX - vw / 2, y = r.minY + gap       // fallback: inside, at the top centre
         var inside = true
-        if r.maxY + gap + vh <= bounds.height - margin { y = r.maxY + gap; inside = false }        // below (top-left origin)
+        if r.maxY + gap + vh <= bounds.height - Settings.recordingCardBottomClearance { y = r.maxY + gap; inside = false }        // below (top-left origin)
         else if vw + gap * 2 <= r.width && vh + gap * 2 <= r.height { }                            // inside, top centre
         else if r.minY - gap - vh >= margin { y = r.minY - gap - vh; inside = false }              // above
         else if r.maxX + gap + vw <= bounds.width - margin { x = r.maxX + gap; y = r.midY - vh / 2; inside = false }   // right

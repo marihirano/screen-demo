@@ -192,6 +192,8 @@ public enum Settings {
     public static let cursorShapePollHz = 20.0
     /// The smallest area that can be recorded (points per side).
     public static let recordingMinAreaPoints = 64.0
+    /// The area card goes below the area only if at least this much (points) stays free between the card's bottom and the screen's bottom (Mari: 80).
+    public static let recordingCardBottomClearance = 80.0
     /// Folder (inside ~/Movies) where recordings and their projects are saved.
     public static let recordingsFolderName = "Video Editor"
     /// Hide desktop icons while recording, unless switched off.
