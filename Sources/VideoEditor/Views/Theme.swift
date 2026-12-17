@@ -34,9 +34,17 @@ enum Theme {
 
     // Corner radii.
     static let radiusSmall: CGFloat = 4      // thumbnails, stills, the preview's edge
-    static let radius: CGFloat = 6           // buttons, swatches, tracks, bars
+    static let radius: CGFloat = 6           // swatches, tracks, bars, fields
+    static let radiusButton: CGFloat = 4     // every button (Mari, 2026-12-17)
     static let radiusLarge: CGFloat = 12     // the empty window's drop area
     static let radiusPanel: CGFloat = 8      // the floating side panel
+
+    // Empty first screen (Mari's mockup, 2026-12-17).
+    static let emptyStateButtonPaddingH: CGFloat = 28   // Start recording: left and right
+    static let emptyStateButtonPaddingV: CGFloat = 11   // top and bottom
+    static let emptyStateIconGap: CGFloat = 10          // record icon to its words
+    static let emptyStateLineGap: CGFloat = 20          // button to "or drag and drop a video"
+    static let emptyStateLineOpacity: Double = 0.5      // that line: white 50% (black 50% in light mode)
 
     // Layout.
     static let panelWidth: CGFloat = 306
@@ -392,7 +400,7 @@ struct ChoiceButton: View {
                 // minWidth 0: the button can be narrower than word + padding, so the padding gives way.
                 .frame(minWidth: 0, maxWidth: .infinity)
                 .foregroundStyle(Color.primary)
-                .background(RoundedRectangle(cornerRadius: Theme.radius)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusButton)
                     .fill(selected ? Theme.controlFill : (hovering ? Theme.controlFill.opacity(0.6) : Color.clear)))
                 .contentShape(Rectangle())
         }
@@ -447,7 +455,7 @@ struct ToolButton: View {
             }
                 .padding(.horizontal, showsTitle ? Theme.s3 : 8)
                 .frame(minWidth: 30, minHeight: 28)
-                .background(RoundedRectangle(cornerRadius: Theme.radius)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusButton)
                     .fill(isOn ? Theme.accent : (hovering ? Theme.controlHover : Color.clear)))
                 .contentShape(Rectangle())
         }
@@ -460,15 +468,19 @@ struct ToolButton: View {
 
 /// The screen's main button (Export in the top bar): accent fill, white text, the usual corner radius.
 struct PrimaryButtonStyle: ButtonStyle {
+    /// The empty screen's Start recording button is roomier than the usual 12 × 8.
+    var horizontalPadding: CGFloat = Theme.s3
+    var verticalPadding: CGFloat = Theme.s2
+    var cornerRadius: CGFloat = Theme.radiusButton
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.fontBody)
             .foregroundStyle(Color.white)
-            .padding(.horizontal, Theme.s3)
-            .padding(.vertical, Theme.s2)
-            .background(RoundedRectangle(cornerRadius: Theme.radius)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .background(RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(Theme.accent.opacity(configuration.isPressed ? 0.8 : 1)))
             .opacity(enabled ? 1 : 0.4)
             .contentShape(Rectangle())
@@ -490,7 +502,7 @@ struct QuietButtonStyle: ButtonStyle {
             .padding(.horizontal, Theme.s3)
             .padding(.vertical, Theme.s2)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(RoundedRectangle(cornerRadius: Theme.radius)
+            .background(RoundedRectangle(cornerRadius: Theme.radiusButton)
                 .fill(configuration.isPressed || hovering ? Theme.controlHover : Theme.controlFill))
             .opacity(enabled ? 1 : 0.4)
             .onHover { hovering = $0 }

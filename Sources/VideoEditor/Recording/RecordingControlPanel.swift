@@ -131,7 +131,7 @@ private struct ControlSegmentStyle: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
         var body: some View {
             configuration.label
-                .background(RoundedRectangle(cornerRadius: Theme.radius)
+                .background(RoundedRectangle(cornerRadius: Theme.radiusButton)
                     .fill(Color.white.opacity(!enabled ? 0 : configuration.isPressed ? 0.16 : hovering ? 0.08 : 0))
                     .padding(4))
                 .onHover { hovering = $0 }

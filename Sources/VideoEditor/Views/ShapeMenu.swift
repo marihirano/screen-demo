@@ -29,7 +29,7 @@ struct ShapeMenu: View {
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Theme.s3)
             .frame(minHeight: 28)
-            .background(RoundedRectangle(cornerRadius: Theme.radius)
+            .background(RoundedRectangle(cornerRadius: Theme.radiusButton)
                 .fill(hovering ? Theme.controlFill : Color.clear))   // no fill until hovered (and while its menu is open)
             .contentShape(Rectangle())
         }

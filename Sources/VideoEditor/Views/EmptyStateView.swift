@@ -1,32 +1,32 @@
 import AppKit
 import SwiftUI
 
-/// Shown when nothing is open: the app icon, one line and the two ways in.
+/// Shown when nothing is open (Mari's mockup, 2026-12-17): one Start recording button and
+/// "or drag and drop a video" under it. Files can also be opened with File › Open….
+/// The dashed drop area only shows while a file is dragged over the window.
 struct EmptyStateView: View {
-    @EnvironmentObject private var model: EditorModel
     @EnvironmentObject private var recorder: RecordingController
     let isTargeted: Bool
 
     var body: some View {
-        VStack(spacing: Theme.s3) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 96, height: 96)
-                .scaleEffect(isTargeted ? 1.08 : 1)
-            Text(isTargeted ? "Drop to open" : "Record your screen, or drop a recording here")
-                .font(Theme.fontLarge)
-            HStack(spacing: Theme.s3) {
-                Button { recorder.showSetup() } label: { Label("Record Screen", systemImage: "record.circle") }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .help("Record an area of the screen (\(GlobalHotKey.label) starts and stops it from any app)")
-                Button("Choose a File") { Task { await model.showOpenPanel() } }
-                    .buttonStyle(QuietButtonStyle())
+        VStack(spacing: Theme.emptyStateLineGap) {
+            Button { recorder.showSetup() } label: {
+                HStack(spacing: Theme.emptyStateIconGap) {
+                    Image(systemName: "record.circle")
+                    Text("Start recording")
+                }
             }
-            .padding(.top, Theme.s2)
+            .buttonStyle(PrimaryButtonStyle(horizontalPadding: Theme.emptyStateButtonPaddingH,
+                                            verticalPadding: Theme.emptyStateButtonPaddingV))
+            .help("Record an area of the screen (\(GlobalHotKey.label) starts and stops it from any app)")
+            Text(isTargeted ? "Drop to open" : "or drag and drop a video")
+                .font(Theme.fontBody)
+                .foregroundStyle(Color.primary.opacity(Theme.emptyStateLineOpacity))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                .strokeBorder(isTargeted ? Theme.accent : Theme.hairline,
+                .strokeBorder(isTargeted ? Theme.accent : Color.clear,
                               style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))
                 .background(RoundedRectangle(cornerRadius: Theme.radiusLarge).fill(Theme.accent.opacity(isTargeted ? 0.08 : 0)))
                 .padding(EdgeInsets(top: 0, leading: Theme.s5, bottom: Theme.s5, trailing: Theme.s5))   // touches the top bar (Mari)

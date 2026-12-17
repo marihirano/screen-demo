@@ -314,7 +314,7 @@ private struct AreaCard: View {
                 }
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, Theme.s5).padding(.vertical, Theme.s3)
-                .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.accent))
+                .background(RoundedRectangle(cornerRadius: Theme.radiusButton).fill(Theme.accent))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

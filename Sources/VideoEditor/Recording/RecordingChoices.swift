@@ -87,7 +87,7 @@ private struct DropdownField: View {
             .opacity(isOn ? 1 : 0.45)
             .padding(.horizontal, Theme.s3).padding(.vertical, Theme.s2)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Color.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: Theme.radiusButton).fill(Color.white.opacity(0.07)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
