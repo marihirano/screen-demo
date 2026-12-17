@@ -9,7 +9,7 @@ struct SoundSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s4) {
             ForEach(model.soundTracks, id: \.index) { track in
-                PanelOnOff(title: track.name, icon: icon(track),
+                PanelOnOff(title: track.name,
                            isOn: Binding(get: { !track.muted }, set: { on in model.setMuted(!on, track: track.index) }),
                            onWord: "On", offWord: "Muted")
                     .help(track.muted ? "\(track.name) is muted: it isn't heard in the preview or the export"
@@ -22,14 +22,6 @@ struct SoundSection: View {
                     .disabled(mic.muted).opacity(mic.muted ? 0.45 : 1)
                     .help("Makes your voice louder or quieter in the preview and the export")
             }
-        }
-    }
-
-    private func icon(_ t: AudioTrack) -> String {
-        switch t.kind {
-        case .microphone: return t.muted ? "mic.slash" : "mic"
-        case .system: return t.muted ? "speaker.slash" : "speaker.wave.2"
-        case .video: return t.muted ? "speaker.slash" : "speaker.wave.2"
         }
     }
 }

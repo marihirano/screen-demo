@@ -67,7 +67,9 @@ struct CornerPicker: View {
 
     var body: some View {
         // Full panel width, as tall as the video's shape asks for (capped for 9:16).
-        FitPicture(aspect: aspect, maxHeight: Theme.cornerPickerMaxHeight) { picture }
+        let height: CGFloat = 64
+        let width = min(max(height * aspect, 40), 120)
+        picture.frame(width: width, height: height)
     }
 
     private var picture: some View {
@@ -102,28 +104,5 @@ struct CornerPicker: View {
         case .bottomLeft: "Bottom left"
         case .bottomRight: "Bottom right"
         }
-    }
-}
-
-/// Gives its one child the video's shape: as wide as the panel allows, as tall as the shape asks for
-/// (never above `maxHeight`; then it gets narrower and sits in the middle).
-private struct FitPicture: Layout {
-    let aspect: CGFloat
-    let maxHeight: CGFloat
-
-    private func fitted(_ width: CGFloat) -> CGSize {
-        let h = min(width / aspect, maxHeight)
-        return CGSize(width: h * aspect, height: h)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = proposal.width ?? 200
-        return CGSize(width: w, height: fitted(w).height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let size = fitted(bounds.width)
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
-                              proposal: ProposedViewSize(size))
     }
 }
