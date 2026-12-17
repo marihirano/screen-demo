@@ -127,6 +127,8 @@ node ~/design-project-drive/sweep.mjs add --type <type> --url <url> --label "<sh
 
 Newest first. Each entry: date, decision, reason.
 
+- **2026-12-17** — **The area card sits outside the area; Start recording is smaller (Mari's mockup).** Order tried: below the area (centred on it), above, right, left; only when the area is too big to leave room outside does the card go in the middle of the area. Always kept 8 pt inside the screen. The button is content-sized and centred under the card instead of full width. *Why:* Mari's request.
+
 - **2026-12-17** — **The area card (the "recording control at the beginning") follows Mari's new mockup.** A dark card with four rows (name on the left in the secondary colour, a field on the right): **Size** (two number boxes, "x", "px"), **Camera**, **Microphone**, **System sound** (each a drop-down field with a down chevron; "Off" dimmed when off), and **Start recording** as a separate full-width accent-teal button below the card, with a record icon and the Return key hint. Same card fill, radii and fonts as before. Claude's calls: the "Mac sound" row is now named "System sound" (as in the mockup); the microphone is always a drop-down (No microphone / each microphone), even with one; System sound is an Off / On menu; the card is 380 pt wide (names like "Logitech Webcam C930e" fit). Code: `AreaCard` (`OverlayWindows.swift`), `RecordingChoices` / `CardRow` / `DropdownField` (`RecordingChoices.swift`). *Why:* Mari's request.
 
 - **2026-12-17** — **Style panel pass (Mari's three requests).** (1) **Sound has its own tab, between Camera and Cursor** (General · Camera · Sound · Cursor; the C4 "Voice level" slider now sits in the Sound tab; each shown only when it applies, so an imported video with sound gets General + Sound). (2) **No switches on a label's line:** every on/off is now the same label-above, joined two-word choice as Clicks. Claude's word choices, for Mari to review: Cursor › Hide when still = **Hide / Show**; Camera › Show camera = **Show / Hide**; Camera › Mirror = **On / Off**; Sound tracks = **On / Muted** (Microphone, Mac sound, Video sound). (3) ~~Position picture full width~~ — tried, **Mari found it too big and went back to the small picture (2026-12-17)**; she also had the microphone/speaker icons removed from the Sound tab's rows. Claude's calls: with four tabs the gap between tab names shrinks from 24 to 16 pt so "General" doesn't wrap. *Why:* Mari's request.
@@ -233,6 +235,8 @@ Newest first. Each entry: date, decision, reason.
 ## Session log
 
 Newest first. One or two lines per session.
+
+- **2026-12-17** — Area card moved outside the area, smaller button (Mari). Builds; snapshot checked (card went to the right of a big area). Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 
 - **2026-12-17** — Area card redesigned from Mari's mockup (rows with drop-down fields, separate Start recording button). Builds; snapshot checked (`VET_SNAPSHOT_RECORD=area`). Not tried with a real recording. Committed on branch `claude/style-panel-tabs-c59ff9`; not merged, not pushed.
 
