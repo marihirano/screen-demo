@@ -231,6 +231,7 @@ Newest first. Each entry: date, decision, reason.
 
 Newest first. One or two lines per session.
 
+- **2026-12-17** — Mari asked to merge C4 round 1: fast-forwarded `claude/c4-tuning-7c0eb0` into `main` and rebuilt `build/Video Editor.app` there. Not pushed.
 - **2026-12-17** — C4 round 1: voice level slider (+8 dB default, soft limiter on export, export sound now goes through 32-bit float), speech-friendly time-stretch above 2×, 9 new sound checks (all checks pass), app rebuilt, panel snapshot checked. Then bubble default set to 28% (Mari). Not heard by Mari yet. Committed on `claude/c4-tuning-7c0eb0`; not merged, not pushed.
 - **2026-12-15** — C4 Tuning round 0 (branch `claude/c4-tuning-7c0eb0`): checked Mari's one recording with sound and camera (`Recording 2026-12-14 at 14.37.42`, on scratch copies): mic present from 0 s, camera 1080p HEVC at a steady 24 fps (webcam drops from 30 in low light), camera starts 0.035 s and ends 17.90 s against the screen's 17.94 s, bubble draws correctly in an exported frame. No app bugs found. Fixed the debug export tool to include the camera. All checks pass; app rebuilt. Tuning list sent to Mari; waiting for feedback. Not merged, not pushed.
 
