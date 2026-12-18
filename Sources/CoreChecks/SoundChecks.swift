@@ -66,6 +66,7 @@ enum SoundChecks {
 
     static func run(tmp: URL) async throws {
         StretchChecks.run()
+        try await SoundJoinChecks.run(tmp: tmp)
         print("Sound (C1)")
         // Project file: the sound tracks' mute switches, and older files.
         do {

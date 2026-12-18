@@ -275,6 +275,10 @@ public enum Settings {
     public static let exportAudioBitRate = 192_000
     /// Recording: AAC bit rate per channel.
     public static let recordingAudioBitRatePerChannel = 96_000
+    /// Recording: pieces of sound are joined back to back as long as they stay this close (seconds) to where their time
+    /// stamps say they belong; further off, the sound is put back in step (silence for a gap, a trim for an overlap).
+    /// See `SoundJoiner`. Well above the stamps' wobble, well below what the eye notices as out of sync.
+    public static let soundJoinToleranceSeconds = 0.02
     /// Voice level: the microphone is raised by this many dB by default (Mari's recording measured about 10 dB quieter
     /// than a comfortable voice). The slider goes from 0 to the maximum; other tracks default to 0.
     public static let defaultVoiceGainDB = 8.0
@@ -283,8 +287,22 @@ public enum Settings {
     /// slide to line its wave up with the last one. The slide must cover at least one voice period (a deep voice, 100 Hz = 10 ms).
     public static let stretchPieceSeconds = 0.025
     public static let stretchSearchSeconds = 0.012
-    /// Preview: if the sound and the picture drift further apart than this (seconds), the sound jumps back to the picture.
-    public static let soundSyncSeconds = 0.06
+    /// Preview: the sound plays straight through and the picture follows it. When the picture is more than
+    /// `pictureOutOfStepSeconds` behind (or ahead), it plays `pictureCatchUp` faster (slower) until it's
+    /// `pictureOvershootSeconds` past the sound (going back to normal speed costs it about that much). The video player freezes for a moment on every speed change, so it changes rarely;
+    /// nobody sees 10% in a screen recording.
+    public static let pictureOutOfStepSeconds = 0.04
+    public static let pictureOvershootSeconds = 0.02
+    public static let pictureCatchUp = 0.1
+    /// Further off than this (after a deleted part, whose jump freezes the picture ~0.2 s), it catches up faster.
+    public static let pictureFarOutOfStepSeconds = 0.15
+    public static let pictureCatchUpFast = 0.2
+    /// Preview: only when sound and picture are further apart than this (a real jump) is the sound moved.
+    public static let soundJumpSeconds = 0.4
+    /// Preview: when the person moves the playhead while playing, the sound follows if it's this far off.
+    public static let soundSeekSeconds = 0.1
+    /// Preview: the sound is started (or moved) this far ahead, at an exact moment, so it starts in step.
+    public static let soundStartLeadSeconds = 0.12
     /// A soft limiter on the exported sound: samples above this level (0–1) are gently rounded off instead of clipping.
     public static let soundLimiterKnee = 0.7
     /// The loudest the limiter lets a sample get (about −1 dB), leaving room for the AAC encoder's overshoot.

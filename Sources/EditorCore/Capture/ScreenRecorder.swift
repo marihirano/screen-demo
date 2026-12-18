@@ -52,7 +52,8 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
     private var micSession: AVCaptureSession?
     private var micInput: AVAssetWriterInput?
     private var systemInput: AVAssetWriterInput?
-    private var lastSoundEnd: [ObjectIdentifier: CMTime] = [:]
+    /// Joins each sound track's pieces back to back (`SoundJoiner`), one per writer input.
+    private var soundFeeders: [ObjectIdentifier: SoundTrackFeeder] = [:]
     /// The movie's sound tracks, in file order.
     public private(set) var soundTracks: [AudioTrack.Kind] = []
 
@@ -269,6 +270,9 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
         if let last, CMTimeCompare(end, last) <= 0 { end = CMTimeAdd(last, CMTime(value: 1, timescale: CMTimeScale(Settings.recordingFPS))) }
         input.markAsFinished()
         micInput?.markAsFinished(); systemInput?.markAsFinished()
+        for feeder in queue.sync(execute: { Array(soundFeeders.values) }) where feeder.silencesAdded + feeder.trims + feeder.piecesSkipped > 0 {
+            NSLog("Screen Demo sound: %d silence(s) added, %d trim(s), %d piece(s) skipped", feeder.silencesAdded, feeder.trims, feeder.piecesSkipped)
+        }
         writer.endSession(atSourceTime: end)
         await writer.finishWriting()
         if writer.status != .completed { throw RecorderError.writerFailed(writer.error?.localizedDescription ?? "") }
@@ -309,23 +313,17 @@ public final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate, A
     }
 
     /// Puts a piece of sound on the video's clock: dropped before the first frame and inside pauses, shifted
-    /// back by the paused time before it, and dropped if it would overlap the previous piece (at a resume).
+    /// back by the paused time before it, then joined to the previous piece by `SoundTrackFeeder` (never dropped
+    /// for a tiny overlap: that chopped the voice of a USB microphone, see `SoundJoiner`).
     private func appendSound(_ buffer: CMSampleBuffer, hostTime: CMTime, to input: AVAssetWriterInput) {
         guard !stopping, buffer.isValid, sessionStart != nil, let writer, writer.status == .writing else { return }
         let clock = lock.withLock { clockStorage }
         guard let paused = clock.pausedBefore(hostTime.seconds) else { return }
         let newStart = CMTimeSubtract(hostTime, CMTime(seconds: paused, preferredTimescale: hostTime.timescale))
         let key = ObjectIdentifier(input)
-        if let last = lastSoundEnd[key], CMTimeCompare(newStart, last) < 0 { return }
-        let shift = CMTimeSubtract(newStart, buffer.presentationTimeStamp)
-        guard var timings = try? buffer.sampleTimingInfos(), !timings.isEmpty else { return }
-        for i in timings.indices {
-            timings[i].presentationTimeStamp = CMTimeAdd(timings[i].presentationTimeStamp, shift)
-            timings[i].decodeTimeStamp = .invalid
-        }
-        guard let moved = try? CMSampleBuffer(copying: buffer, withNewTiming: timings),
-              input.isReadyForMoreMediaData else { return }
-        if input.append(moved) { lastSoundEnd[key] = CMTimeAdd(newStart, buffer.duration) }
+        let feeder = soundFeeders[key] ?? SoundTrackFeeder(input: input)
+        soundFeeders[key] = feeder
+        feeder.append(buffer, start: newStart)
     }
 
     public func stream(_ stream: SCStream, didStopWithError error: Error) {

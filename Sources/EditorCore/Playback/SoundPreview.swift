@@ -3,7 +3,8 @@ import AVFoundation
 /// Plays the edited sound in the preview. The sound is rendered ahead (in the finished video's time, by `SoundRender`, the
 /// same render the export encodes) into a small temporary file; this second player plays that file at normal speed while
 /// the video player shows the picture (muted). Cuts and speed changes are already in the sound, so the two only need to
-/// agree on the finished video's clock; `sync` nudges the sound back whenever they drift apart.
+/// agree on the finished video's clock: the picture follows the sound (`PlaybackController.pictureNudge`), and the sound
+/// is only moved for a real jump.
 @MainActor
 final class SoundPreview {
     let player = AVPlayer()
@@ -14,6 +15,9 @@ final class SoundPreview {
     private var fileURL: URL?
     private var wantsPlaying = false
     private var lastSeek = Date.distantPast
+    private var startID = 0
+    /// Every time the sound had to be pulled back to the picture while playing: (finished-video time, drift in seconds).
+    private(set) var resyncs: [(time: Double, drift: Double)] = []
     /// Where the video is on the finished video's clock; asked when new sound arrives mid-play.
     var outputTime: () -> Double = { 0 }
 
@@ -85,10 +89,36 @@ final class SoundPreview {
         if let old { try? FileManager.default.removeItem(at: old) }
     }
 
+    /// Starts the sound in step with the picture. A plain "seek and play" takes a moment to get going (~0.2 s), so the
+    /// sound would start behind, get pulled back again, stall again… (that made sped-up parts choppy, 2026-12-18).
+    /// Instead: get the sound ready at where the picture will be a moment from now, and start it at exactly that moment.
     private func start(at t: Double) {
-        player.seek(to: CMTime(seconds: max(0, t), preferredTimescale: 48_000), toleranceBefore: .zero, toleranceAfter: .zero)
-        player.play()
-        lastSeek = Date()
+        startID += 1
+        let id = startID
+        let lead = Settings.soundStartLeadSeconds
+        lastSeek = Date().addingTimeInterval(2)   // no pull-backs while getting ready
+        player.rate = 0
+        player.seek(to: CMTime(seconds: max(0, t + lead), preferredTimescale: 48_000), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] done in
+            Task { @MainActor in
+                guard let self, done, self.wantsPlaying, self.startID == id else { return }
+                // The picture takes a moment to get going when playback starts: wait until it moves (at most ~1 s),
+                // or the sound would start ahead of it.
+                var before = self.outputTime()
+                for _ in 0..<30 {
+                    try? await Task.sleep(nanoseconds: 30_000_000)
+                    guard self.wantsPlaying, self.startID == id else { return }
+                    let now = self.outputTime()
+                    if now - before > 0.005 { break }
+                    before = now
+                }
+                // Where the picture is now (it kept moving during the seek), and the moment `lead` from now.
+                let now = CMClockGetTime(CMClockGetHostTimeClock())
+                let at = max(0, self.outputTime() + lead)
+                self.player.setRate(1, time: CMTime(seconds: at, preferredTimescale: 48_000),
+                                    atHostTime: CMTimeAdd(now, CMTime(seconds: lead, preferredTimescale: 1_000_000_000)))
+                self.lastSeek = Date().addingTimeInterval(lead)
+            }
+        }
     }
 
     func play(atOutput t: Double) {
@@ -98,22 +128,31 @@ final class SoundPreview {
 
     func pause() {
         wantsPlaying = false
+        startID += 1
         player.pause()
     }
 
     /// The video jumped (seek, a cut, the playhead moved). While playing, a jump over a cut leaves the finished video's
-    /// clock where it was, so the sound keeps going; a real jump (more than `Settings.soundSyncSeconds`) moves it.
+    /// clock where it was, so the sound keeps going; a real jump (more than ~0.1 s on that clock) moves it.
     func seek(toOutput t: Double) {
-        if wantsPlaying { sync(toOutput: t) }
-        else if player.currentItem != nil {
+        if wantsPlaying {
+            guard player.currentItem != nil, Date() > lastSeek else { return }
+            if abs(player.currentTime().seconds - t) > Settings.soundSeekSeconds { start(at: t) }
+        } else if player.currentItem != nil {
             player.seek(to: CMTime(seconds: max(0, t), preferredTimescale: 48_000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
     }
 
-    /// While playing: pull the sound back if it has drifted from the picture.
-    func sync(toOutput t: Double) {
-        guard wantsPlaying, player.currentItem != nil else { return }
-        let drift = abs(player.currentTime().seconds - t)
-        if drift > Settings.soundSyncSeconds, Date().timeIntervalSince(lastSeek) > 0.4 { start(at: t) }
+    /// While playing: how far the sound is ahead of the picture (finished-video seconds; nil while it's getting ready).
+    /// The picture follows the sound (see `PlaybackController`); only a real jump (more than `Settings.soundJumpSeconds`)
+    /// moves the sound.
+    @discardableResult
+    func sync(toOutput t: Double) -> Double? {
+        guard wantsPlaying, player.currentItem != nil, Date() > lastSeek, player.rate > 0 else { return nil }
+        let drift = player.currentTime().seconds - t
+        guard abs(drift) > Settings.soundJumpSeconds else { return drift }
+        resyncs.append((t, drift))
+        start(at: t)
+        return nil
     }
 }
