@@ -462,11 +462,11 @@ final class EditorModel: ObservableObject {
 
     /// Closing (or quitting, or opening something else) with a fresh recording asks first, even with no edits
     /// (Mari). Delete moves the video and its project to the Trash; Keep saves any edits and leaves both
-    /// in Movies › Screen Demo.
+    /// on the Desktop.
     private func confirmCloseRecording() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Delete “\(displayName)”?"
-        alert.informativeText = "Closing will move this recording to the Trash. To keep it, choose Keep Recording. It stays in Movies › Screen Demo."
+        alert.informativeText = "Closing will move this recording to the Trash. To keep it, choose Keep Recording. It stays on your Desktop."
         alert.addButton(withTitle: "Delete Recording").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancel")
         alert.addButton(withTitle: "Keep Recording")
@@ -486,7 +486,7 @@ final class EditorModel: ObservableObject {
     // MARK: Deleting the video
 
     /// Top-bar bin (Mari): asks once, then moves this video's project (and the recording, when it was made
-    /// in the app and lives in Movies › Screen Demo) to the Trash and goes back to the empty window.
+    /// in the app: see `RecordingLocation.isMadeInApp`) to the Trash and goes back to the empty window.
     /// A video imported from somewhere else is never trashed, only its project file.
     func deleteVideo() {
         guard project != nil else { return }
@@ -500,19 +500,13 @@ final class EditorModel: ObservableObject {
         playback.player.replaceCurrentItem(with: nil)
         var urls: [URL] = []
         if let projectURL { urls.append(projectURL) }
-        if let sourceURL, isInRecordingsFolder(sourceURL) || isFreshRecording { urls.append(sourceURL) }
+        if let sourceURL, RecordingLocation.isMadeInApp(video: sourceURL, project: project, projectURL: projectURL) || isFreshRecording { urls.append(sourceURL) }
         for url in urls { try? FileManager.default.trashItem(at: url, resultingItemURL: nil) }
         project = nil; savedProject = nil; history.reset()
         drawer?.cameraFrames = nil
         sourceURL = nil; projectURL = nil; sourceDuration = 0
         hoverTime = nil; editTime = nil; selectedClip = nil; selectedZoom = nil; isCropMode = false
         isFreshRecording = false
-    }
-
-    private func isInRecordingsFolder(_ url: URL) -> Bool {
-        let parts = url.standardizedFileURL.pathComponents
-        return ([Settings.recordingsFolderName] + Settings.oldRecordingsFolderNames).contains(where: parts.contains)
-            && url.standardizedFileURL.path.contains("/Movies/")
     }
 
     // MARK: Exporting

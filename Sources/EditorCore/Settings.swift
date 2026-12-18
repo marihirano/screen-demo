@@ -194,9 +194,9 @@ public enum Settings {
     public static let recordingMinAreaPoints = 64.0
     /// The area card goes below the area only if at least this much (points) stays free between the card's bottom and the screen's bottom (Mari: 80).
     public static let recordingCardBottomClearance = 80.0
-    /// Folder (inside ~/Movies) where recordings and their projects are saved.
+    /// The old recordings folder (inside ~/Movies). Since 2026-12-18 new recordings go to the Desktop (`RecordingLocation`); this name only identifies older recordings.
     public static let recordingsFolderName = "Screen Demo"
-    /// The folder's earlier names: recordings there still count as made in the app (renamed 2026-12-17).
+    /// The old folder's earlier names: recordings there still count as made in the app (renamed 2026-12-17).
     public static let oldRecordingsFolderNames = ["RecorDemo", "Video Editor"]
     /// The app's earlier bundle ids, newest first (Video Editor, then RecorDemo, renamed Screen Demo on 2026-12-17).
     /// The first one with saved settings is copied over once.

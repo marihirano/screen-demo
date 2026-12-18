@@ -30,6 +30,8 @@ if ProcessInfo.processInfo.environment["VET_ONLY_SOUND"] != nil {
     exit(failures == 0 ? 0 : 1)
 }
 
+try LocationChecks.run(tmp: tmp)
+
 print("Project file")
 do {
     let source = tmp.appendingPathComponent("clip.mov")

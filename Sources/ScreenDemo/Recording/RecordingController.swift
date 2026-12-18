@@ -499,15 +499,9 @@ final class RecordingController: ObservableObject {
         NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) && !($0 is OverlayWindow) && $0.canBecomeMain }
     }
 
-    /// ~/Movies/Screen Demo/Recording 2026-11-13 at 14.05.22.mov
+    /// ~/Desktop/Recording 2026-11-13 at 14.05.22.mov (Mari: straight to the Desktop, 2026-12-18).
     static func newRecordingURL() throws -> URL {
-        let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies")
-        let folder = movies.appendingPathComponent(Settings.recordingsFolderName, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return folder.appendingPathComponent("Recording \(f.string(from: Date())).mov")
+        try RecordingLocation.newRecordingURL(in: RecordingLocation.saveFolder())
     }
 
     /// "0:07" or "1:02:07".
